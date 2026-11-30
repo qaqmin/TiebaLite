@@ -88,6 +88,13 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.66 — Smoother Fling Decoding & ROM State Resilience
+
+> ### 🏎️ Zero-Recomposition Scroll Image Pause & Background-Kill Protection
+> Focused on real-world smoothness and Chinese ROM reliability:
+> - **Scroll-Pause Image Decoding**: Activated Sketch's `PauseLoadWhenScrollingDrawableDecodeInterceptor` via a zero-recomposition `snapshotFlow` helper (`BindScrollPauseImageLoad`) across Recommend, Followed, and Forum thread lists, with automatic `DisposableEffect` reset on leave to cut fling jank and memory churn.
+> - **Process-Recreation Resilience**: Hardened `LaunchActivityForResult` with `PendingRequesterStore` so external activity callbacks (such as WebView file pickers) survive aggressive background Activity reclamation on HyperOS / ColorOS.
+
 ## 🆕 v4.0.65 — Revamped 关注 (Followed) Tab
 
 > ### 📡 Real Followed-Forums Stream + One-Tap Toggle to Followed Users

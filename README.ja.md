@@ -88,6 +88,13 @@ TiebaLite は**非公式**の百度貼吧 Android クライアントです。Kot
 
 > **⚠️ 声明：** 本ソフトウェアおよびソースコードは学習・交流のみを目的とし、商業利用は厳禁です。百度社とは一切関係ありません。
 
+## 🆕 v4.0.66 — スクロール時の画像デコード最適化と ROM 耐性強化
+
+> ### 🏎️ 再構成ゼロのスクロール一時停止とバックグラウンド回収対策
+> 実機でのスクロール滑らかさと中国系 ROM の安定性をさらに強化：
+> - **高速スクロール時の画像デコード一時停止**：`snapshotFlow` ベースの `BindScrollPauseImageLoad` で Sketch の `PauseLoadWhenScrollingDrawableDecodeInterceptor` を有効化し、推薦・関注・掲示板リストのコマ落ちとメモリ負荷を低減。
+> - **プロセス再生成耐性の強化**：`LaunchActivityForResult` に `PendingRequesterStore` を導入し、HyperOS / ColorOS でバックグラウンド回収されても外部コールバック結果を確実に復元。
+
 ## 🆕 v4.0.65 — 「動態 → 関注」タブを全面刷新
 
 > ### 📡 フォロー済み掲示板の最新スレッド集約 + 「フォロー中ユーザー」ワンタップ切替

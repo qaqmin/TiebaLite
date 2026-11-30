@@ -88,6 +88,13 @@
 
 > **⚠️ 声明：** 本软件及源码仅供学习交流使用，严禁用于商业用途。与百度公司无关。
 
+## 🆕 v4.0.66 — 滑动解码降载与国产 ROM 回调防丢失
+
+> ### 🏎️ 零重组滑动暂停图片解码，后台杀进程不丢回调
+> 聚焦真实滑动流畅度与国产 ROM 后台回收稳定性：
+> - **列表快滑暂停图片解码**：通过基于 `snapshotFlow` 的零重组助手 `BindScrollPauseImageLoad` 激活 Sketch 的 `PauseLoadWhenScrollingDrawableDecodeInterceptor`，覆盖推荐流、关注流与吧内帖子列表，页面退出自动复位，减少快速滑帖时的掉帧与内存抖动。
+> - **外部回调防丢失加固**：为 `LaunchActivityForResult` 补齐 `PendingRequesterStore` 持久化兜底，防止 HyperOS / ColorOS 后台回收 Activity 后外部回调（如 WebView 文件选择）丢失结果。
+
 ## 🆕 v4.0.65 — 「动态 → 关注」栏彻底重构
 
 > ### 📡 真正的「关注的吧」最新帖聚合流，一键切换「关注的人」
