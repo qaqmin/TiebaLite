@@ -88,6 +88,15 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.64 — Core Diet, Baseline Profile & Hardening
+
+> ### ⚡ Leaner Core, AOT-Ready & Zero-Tracker Sharing
+> Under-the-hood overhaul focused on speed, safety, and zero bloat — shrinking the R8 Release APK down to **9.7 MB** while keeping full drop-in upgrade compatibility:
+> - **Dependency Diet**: Completely stripped out retired Microsoft AppCenter, redundant Glide (Matisse now runs on a native Sketch image engine), and ImmersionBar (migrated to AndroidX `WindowCompat`), plus stale ProGuard/build redundancies.
+> - **AOT Baseline Profile & Structured Concurrency**: Added `baseline-prof.txt` covering startup, Compose feeds, forums, threads, and Sketch paths for smoother frame pacing out of the box; eliminated all `GlobalScope` leaks into a supervised `App.appScope`.
+> - **Hardening & Privacy**: Fixed 3 subtle `BlockManager` bugs (thread-safety, blank-keyword wildcard, and null-username match), modernized `NetworkUtil` to `NetworkCapabilities`, upgraded `oneKeySignIn` to HTTPS, and added **clean link sharing** (`TiebaUrlCleaner`) that strips tracking parameters on copy/share.
+> - **Local JSON Backup & Restore**: Added permission-free SAF export/import in *More Settings* for block rules and drafts (strictly excluding login credentials), backed by 16 new unit tests.
+
 ## 🆕 v4.0.63 — Followed-Forums-Only Filter (Issue #2 Delivered)
 
 > ### 🎛️ One Switch: Only Forums You Follow

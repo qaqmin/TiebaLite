@@ -1,5 +1,16 @@
 # AI_CHANGELOG
 
+## v4.0.64
+
+### 🇨🇳 中文
+
+全链路轻量化瘦身、Baseline Profile 预编译加速与核心可靠性加固。
+
+- 瘦身：彻底移除已停服的 Microsoft AppCenter、冗余图床 Glide（Matisse 迁移至 Sketch 引擎）及 ImmersionBar（迁至 AndroidX WindowCompat），清理构建脚本与 ProGuard 残留，Release APK 体积压缩至 9.7 MB
+- 性能：新增覆盖启动流、信息流与帖子详情的 `baseline-prof.txt` 基线配置文件，安装即预编译热点路径；清零全项目 `GlobalScope` 并收敛至结构化 `App.appScope`
+- 加固：修复 `BlockManager` 并发读写崩溃、空关键词误杀与空用户名误匹配 3 处隐患；`NetworkUtil` 升级至 `NetworkCapabilities`；一键签到接口 `oneKeySignIn` 升至 HTTPS
+- 新增：复制/分享自动剔除贴吧追踪参数的干净链接（`TiebaUrlCleaner`），以及「更多设置」本地 JSON 备份与恢复（仅含屏蔽规则与草稿，不含登录凭证）；新增 16 组单元测试全部通过
+
 ## v4.0.63
 
 ### 🇨🇳 中文
