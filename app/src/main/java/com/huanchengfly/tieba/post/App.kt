@@ -44,6 +44,9 @@ import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.applicationMetaData
 import com.huanchengfly.tieba.post.utils.packageInfo
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.litepal.LitePal
 import kotlin.concurrent.thread
 
@@ -195,6 +198,8 @@ class App : Application(), SketchFactory {
 
     companion object {
         const val TAG = "App"
+
+        val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
         @JvmStatic
         var translucentBackground: Drawable? = null
