@@ -1,12 +1,19 @@
 package com.huanchengfly.tieba.post.ui.page.main.explore.concern
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -14,7 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.huanchengfly.tieba.post.api.models.protos.hasAgree
 import com.huanchengfly.tieba.post.arch.CommonUiEvent.ScrollToTop.bindScrollToTopEvent
 import com.huanchengfly.tieba.post.arch.GlobalEvent
@@ -38,8 +49,12 @@ import kotlinx.collections.immutable.persistentListOf
 fun ConcernPage(
     viewModel: ConcernViewModel = pageViewModel()
 ) {
+    val mode by viewModel.uiState.collectPartialAsState(
+        prop1 = ConcernUiState::mode,
+        initial = ConcernMode.FORUMS
+    )
     LazyLoad(loaded = viewModel.initialized) {
-        viewModel.send(ConcernUiIntent.Refresh)
+        viewModel.send(ConcernUiIntent.Refresh(mode))
         viewModel.initialized = true
     }
     val navigator = LocalNavigator.current
@@ -51,9 +66,17 @@ fun ConcernPage(
         prop1 = ConcernUiState::isLoadingMore,
         initial = false
     )
+    val hasMore by viewModel.uiState.collectPartialAsState(
+        prop1 = ConcernUiState::hasMore,
+        initial = true
+    )
     val nextPageTag by viewModel.uiState.collectPartialAsState(
         prop1 = ConcernUiState::nextPageTag,
         initial = ""
+    )
+    val forumCursor by viewModel.uiState.collectPartialAsState(
+        prop1 = ConcernUiState::forumCursor,
+        initial = 0
     )
     val data by viewModel.uiState.collectPartialAsState(
         prop1 = ConcernUiState::data,
@@ -61,12 +84,12 @@ fun ConcernPage(
     )
     val pullRefreshState = rememberPullRefreshState(
         refreshing = isRefreshing,
-        onRefresh = { viewModel.send(ConcernUiIntent.Refresh) })
+        onRefresh = { viewModel.send(ConcernUiIntent.Refresh(mode)) })
 
     onGlobalEvent<GlobalEvent.Refresh>(
         filter = { it.key == "concern" }
     ) {
-        viewModel.send(ConcernUiIntent.Refresh)
+        viewModel.send(ConcernUiIntent.Refresh(mode))
     }
 
     val lazyListState = rememberLazyListState()
@@ -77,7 +100,11 @@ fun ConcernPage(
     ) {
         LoadMoreLayout(
             isLoading = isLoadingMore,
-            onLoadMore = { viewModel.send(ConcernUiIntent.LoadMore(nextPageTag)) },
+            onLoadMore = {
+                if (hasMore) {
+                    viewModel.send(ConcernUiIntent.LoadMore(nextPageTag, mode, forumCursor))
+                }
+            },
             lazyListState = lazyListState,
         ) {
             MyLazyColumn(
@@ -85,15 +112,43 @@ fun ConcernPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                item(key = "concern_mode_switcher") {
+                    Container {
+                        ConcernModeSwitcher(
+                            currentMode = mode,
+                            onSelect = { target ->
+                                if (target != mode) {
+                                    viewModel.send(ConcernUiIntent.SwitchMode(target))
+                                }
+                            }
+                        )
+                    }
+                }
+                if (!isRefreshing && data.isEmpty()) {
+                    item(key = "concern_empty_tip") {
+                        Container {
+                            Text(
+                                text = if (mode == ConcernMode.FORUMS) {
+                                    "还没有关注任何贴吧，去发现页逛逛并关注几个吧~"
+                                } else {
+                                    "暂无关注的人的动态，可切换到「关注的吧」浏览最新帖"
+                                },
+                                color = ExtendedTheme.colors.textSecondary,
+                                style = MaterialTheme.typography.body2,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 48.dp)
+                            )
+                        }
+                    }
+                }
                 itemsIndexed(
                     items = data,
-                    key = { _, item -> "${item.recommendType}_${item.threadList?.id}" },
+                    key = { _, item -> "${item.recommendType}_${item.postData?.id}_${item.threadList?.id}" },
                     contentType = { _, item -> item.recommendType }
                 ) { index, item ->
                     Container {
-                        // 原来只渲染 recommendType==1，其余类型静默丢弃（且 threadList!!
-                        // 遇到空值会直接崩）。现改为有 threadList 就按帖子卡片渲染：
-                        // 回复型动态（postData）也落到其所属帖子卡片上，不再丢内容。
                         val thread = item.threadList
                         if (thread != null) {
                             Column {
@@ -136,6 +191,56 @@ fun ConcernPage(
             modifier = Modifier.align(Alignment.TopCenter),
             backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
             contentColor = ExtendedTheme.colors.primary,
+        )
+    }
+}
+
+@Composable
+private fun ConcernModeSwitcher(
+    currentMode: ConcernMode,
+    onSelect: (ConcernMode) -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        ModeChip(
+            label = "关注的吧",
+            selected = currentMode == ConcernMode.FORUMS,
+            onClick = { onSelect(ConcernMode.FORUMS) }
+        )
+        ModeChip(
+            label = "关注的人",
+            selected = currentMode == ConcernMode.USERS,
+            onClick = { onSelect(ConcernMode.USERS) }
+        )
+    }
+}
+
+@Composable
+private fun ModeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val bgColor = if (selected) ExtendedTheme.colors.primary else ExtendedTheme.colors.chip
+    val textColor = if (selected) ExtendedTheme.colors.onAccent else ExtendedTheme.colors.textSecondary
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .clip(RoundedCornerShape(100))
+            .background(bgColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         )
     }
 }

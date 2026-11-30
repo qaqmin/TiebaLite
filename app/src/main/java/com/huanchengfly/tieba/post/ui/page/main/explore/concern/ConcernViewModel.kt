@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
+import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
 import com.huanchengfly.tieba.post.api.models.protos.userLike.ConcernData
 import com.huanchengfly.tieba.post.api.models.protos.userLike.UserLikeResponse
@@ -15,20 +16,36 @@ import com.huanchengfly.tieba.post.arch.PartialChangeProducer
 import com.huanchengfly.tieba.post.arch.UiEvent
 import com.huanchengfly.tieba.post.arch.UiIntent
 import com.huanchengfly.tieba.post.arch.UiState
+import com.huanchengfly.tieba.post.repository.FollowedForumsRepository
+import com.huanchengfly.tieba.post.utils.BlockManager.shouldBlock
 import com.huanchengfly.tieba.post.utils.appPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
+
+enum class ConcernMode {
+    FORUMS,
+    USERS,
+}
 
 @Stable
 @HiltViewModel
@@ -47,34 +64,155 @@ class ConcernViewModel @Inject constructor() :
         }
 
     private object ExplorePartialChangeProducer : PartialChangeProducer<ConcernUiIntent, ConcernPartialChange, ConcernUiState> {
+        private const val MAX_CONCURRENT_FORUM_REQUESTS = 3
+
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun toPartialChangeFlow(intentFlow: Flow<ConcernUiIntent>): Flow<ConcernPartialChange> =
             merge(
-                intentFlow.filterIsInstance<ConcernUiIntent.Refresh>().flatMapConcat { produceRefreshPartialChange() },
+                intentFlow.filterIsInstance<ConcernUiIntent.SwitchMode>().flatMapConcat { it.producePartialChange() },
+                intentFlow.filterIsInstance<ConcernUiIntent.Refresh>().flatMapConcat { it.producePartialChange() },
                 intentFlow.filterIsInstance<ConcernUiIntent.LoadMore>().flatMapConcat { it.producePartialChange() },
                 intentFlow.filterIsInstance<ConcernUiIntent.Agree>().flatMapConcat { it.producePartialChange() },
             )
 
-        private fun produceRefreshPartialChange(): Flow<ConcernPartialChange.Refresh> =
+        private fun ConcernUiIntent.SwitchMode.producePartialChange(): Flow<ConcernPartialChange> =
+            when (mode) {
+                ConcernMode.FORUMS -> fetchFollowedForumsBatch(cursor = 0, isRefresh = true, modeOverride = mode)
+                ConcernMode.USERS -> fetchUserLikeRefresh(modeOverride = mode)
+            }
+
+        private fun ConcernUiIntent.Refresh.producePartialChange(): Flow<ConcernPartialChange> =
+            when (mode) {
+                ConcernMode.FORUMS -> fetchFollowedForumsBatch(cursor = 0, isRefresh = true, modeOverride = null)
+                ConcernMode.USERS -> fetchUserLikeRefresh(modeOverride = null)
+            }
+
+        private fun ConcernUiIntent.LoadMore.producePartialChange(): Flow<ConcernPartialChange> =
+            when (mode) {
+                ConcernMode.FORUMS -> fetchFollowedForumsBatch(cursor = forumCursor, isRefresh = false, modeOverride = null)
+                ConcernMode.USERS -> fetchUserLikeLoadMore(pageTag)
+            }
+
+        private fun fetchFollowedForumsBatch(
+            cursor: Int,
+            isRefresh: Boolean,
+            modeOverride: ConcernMode?,
+        ): Flow<ConcernPartialChange> = flow {
+            if (modeOverride != null) {
+                emit(ConcernPartialChange.SwitchMode(modeOverride))
+            }
+            emit(if (isRefresh) ConcernPartialChange.Refresh.Start else ConcernPartialChange.LoadMore.Start)
+
+            val forums = FollowedForumsRepository.ensureLoadedForums(forceRefresh = isRefresh && cursor == 0)
+            val plan = ConcernFeedAggregator.planBatch(forums, cursor)
+            if (plan.forums.isEmpty()) {
+                if (isRefresh) {
+                    emit(
+                        ConcernPartialChange.Refresh.Success(
+                            data = emptyList(),
+                            hasMore = false,
+                            nextPageTag = "",
+                            nextForumCursor = plan.nextCursor,
+                        )
+                    )
+                } else {
+                    emit(
+                        ConcernPartialChange.LoadMore.Success(
+                            data = emptyList(),
+                            hasMore = false,
+                            nextPageTag = "",
+                            nextForumCursor = plan.nextCursor,
+                        )
+                    )
+                }
+                return@flow
+            }
+
+            val semaphore = Semaphore(MAX_CONCURRENT_FORUM_REQUESTS)
+            val collectedThreads = coroutineScope {
+                plan.forums.map { forum ->
+                    async(Dispatchers.IO) {
+                        semaphore.withPermit {
+                            runCatching {
+                                val resp = TiebaApi.getInstance()
+                                    .frsPage(forum.name, plan.frsPage, loadType = 1, sortType = 0)
+                                    .first()
+                                val data = resp.data_ ?: return@runCatching emptyList<ThreadInfo>()
+                                val usersById = data.user_list.associateBy { it.id }
+                                data.thread_list.map { thread ->
+                                    thread.copy(
+                                        author = thread.author ?: usersById[thread.authorId],
+                                        forumId = if (thread.forumId != 0L) thread.forumId else forum.id,
+                                        forumName = thread.forumName.ifBlank { forum.name },
+                                                                            )
+                                }
+                            }.getOrDefault(emptyList())
+                        }
+                    }
+                }.awaitAll().flatten()
+            }
+
+            val blockVideo = App.INSTANCE.appPreferences.blockVideo
+            val merged = ConcernFeedAggregator.mergeAndSortThreads(
+                threads = collectedThreads,
+                shouldBlock = { t -> (blockVideo && t.videoInfo != null) || t.shouldBlock() },
+            ).map { thread ->
+                ConcernData(recommendType = 1, threadList = thread)
+            }
+
+            if (isRefresh) {
+                emit(
+                    ConcernPartialChange.Refresh.Success(
+                        data = merged,
+                        hasMore = plan.hasMore,
+                        nextPageTag = "",
+                        nextForumCursor = plan.nextCursor,
+                    )
+                )
+            } else {
+                emit(
+                    ConcernPartialChange.LoadMore.Success(
+                        data = merged,
+                        hasMore = plan.hasMore,
+                        nextPageTag = "",
+                        nextForumCursor = plan.nextCursor,
+                    )
+                )
+            }
+        }
+            .flowOn(Dispatchers.IO)
+            .catch { error ->
+                emit(
+                    if (isRefresh) ConcernPartialChange.Refresh.Failure(error)
+                    else ConcernPartialChange.LoadMore.Failure(error)
+                )
+            }
+
+        private fun fetchUserLikeRefresh(modeOverride: ConcernMode?): Flow<ConcernPartialChange> =
             TiebaApi.getInstance().userLikeFlow("", App.INSTANCE.appPreferences.userLikeLastRequestUnix, 1)
-                .map<UserLikeResponse, ConcernPartialChange.Refresh> {
+                .map<UserLikeResponse, ConcernPartialChange> {
                     App.INSTANCE.appPreferences.userLikeLastRequestUnix = it.data_?.requestUnix ?: 0L
                     ConcernPartialChange.Refresh.Success(
                         data = it.toData(),
                         hasMore = it.data_?.hasMore == 1,
-                        nextPageTag = it.data_?.pageTag ?: ""
+                        nextPageTag = it.data_?.pageTag ?: "",
+                        nextForumCursor = 0,
                     )
                 }
-                .onStart { emit(ConcernPartialChange.Refresh.Start) }
+                .onStart {
+                    if (modeOverride != null) emit(ConcernPartialChange.SwitchMode(modeOverride))
+                    emit(ConcernPartialChange.Refresh.Start)
+                }
                 .catch { emit(ConcernPartialChange.Refresh.Failure(it)) }
 
-        private fun ConcernUiIntent.LoadMore.producePartialChange(): Flow<ConcernPartialChange.LoadMore> =
+        private fun fetchUserLikeLoadMore(pageTag: String): Flow<ConcernPartialChange> =
             TiebaApi.getInstance().userLikeFlow(pageTag, App.INSTANCE.appPreferences.userLikeLastRequestUnix, 2)
-                .map<UserLikeResponse, ConcernPartialChange.LoadMore> {
+                .map<UserLikeResponse, ConcernPartialChange> {
                     ConcernPartialChange.LoadMore.Success(
                         data = it.toData(),
                         hasMore = it.data_?.hasMore == 1,
-                        nextPageTag = it.data_?.pageTag ?: ""
+                        nextPageTag = it.data_?.pageTag ?: "",
+                        nextForumCursor = 0,
                     )
                 }
                 .onStart { emit(ConcernPartialChange.LoadMore.Start) }
@@ -94,9 +232,15 @@ class ConcernViewModel @Inject constructor() :
 }
 
 sealed interface ConcernUiIntent : UiIntent {
-    data object Refresh : ConcernUiIntent
+    data class SwitchMode(val mode: ConcernMode) : ConcernUiIntent
 
-    data class LoadMore(val pageTag: String) : ConcernUiIntent
+    data class Refresh(val mode: ConcernMode = ConcernMode.FORUMS) : ConcernUiIntent
+
+    data class LoadMore(
+        val pageTag: String,
+        val mode: ConcernMode = ConcernMode.FORUMS,
+        val forumCursor: Int = 0,
+    ) : ConcernUiIntent
 
     data class Agree(
         val threadId: Long,
@@ -107,13 +251,24 @@ sealed interface ConcernUiIntent : UiIntent {
 
 internal fun List<ConcernData>.distinctById(): ImmutableList<ConcernData> {
     return distinctBy {
-        // 同一条帖子的不同动态（主帖/不同回复）类型与 postData.id 不同，
-        // 只按 threadList.id 去重会把它们合并成一条
         "${it.recommendType}_${it.postData?.id}_${it.threadList?.id}"
     }.toImmutableList()
 }
 
 sealed interface ConcernPartialChange : PartialChange<ConcernUiState> {
+    data class SwitchMode(val mode: ConcernMode) : ConcernPartialChange {
+        override fun reduce(oldState: ConcernUiState): ConcernUiState =
+            oldState.copy(
+                mode = mode,
+                data = persistentListOf(),
+                isRefreshing = true,
+                isLoadingMore = false,
+                hasMore = true,
+                nextPageTag = "",
+                forumCursor = 0,
+            )
+    }
+
     sealed class Agree private constructor() : ConcernPartialChange {
         private fun List<ConcernData>.updateAgreeStatus(
             threadId: Long,
@@ -134,32 +289,14 @@ sealed interface ConcernPartialChange : PartialChange<ConcernUiState> {
 
         override fun reduce(oldState: ConcernUiState): ConcernUiState =
             when (this) {
-                is Start -> {
-                    oldState.copy(data = oldState.data.updateAgreeStatus(threadId, hasAgree))
-                }
-                is Success -> {
-                    oldState.copy(data = oldState.data.updateAgreeStatus(threadId, hasAgree))
-                }
-                is Failure -> {
-                    oldState.copy(data = oldState.data.updateAgreeStatus(threadId, hasAgree))
-                }
+                is Start -> oldState.copy(data = oldState.data.updateAgreeStatus(threadId, hasAgree))
+                is Success -> oldState.copy(data = oldState.data.updateAgreeStatus(threadId, hasAgree))
+                is Failure -> oldState.copy(data = oldState.data.updateAgreeStatus(threadId, hasAgree))
             }
 
-        data class Start(
-            val threadId: Long,
-            val hasAgree: Int
-        ) : Agree()
-
-        data class Success(
-            val threadId: Long,
-            val hasAgree: Int
-        ) : Agree()
-
-        data class Failure(
-            val threadId: Long,
-            val hasAgree: Int,
-            val error: Throwable
-        ) : Agree()
+        data class Start(val threadId: Long, val hasAgree: Int) : Agree()
+        data class Success(val threadId: Long, val hasAgree: Int) : Agree()
+        data class Failure(val threadId: Long, val hasAgree: Int, val error: Throwable) : Agree()
     }
 
     sealed class Refresh private constructor() : ConcernPartialChange {
@@ -171,6 +308,7 @@ sealed interface ConcernPartialChange : PartialChange<ConcernUiState> {
                     data = data.distinctById(),
                     hasMore = hasMore,
                     nextPageTag = nextPageTag,
+                    forumCursor = nextForumCursor,
                 )
                 is Failure -> oldState.copy(isRefreshing = false)
             }
@@ -181,11 +319,10 @@ sealed interface ConcernPartialChange : PartialChange<ConcernUiState> {
             val data: List<ConcernData>,
             val hasMore: Boolean,
             val nextPageTag: String,
+            val nextForumCursor: Int = 0,
         ) : Refresh()
 
-        data class Failure(
-            val error: Throwable,
-        ) : Refresh()
+        data class Failure(val error: Throwable) : Refresh()
     }
 
     sealed class LoadMore private constructor() : ConcernPartialChange {
@@ -197,6 +334,7 @@ sealed interface ConcernPartialChange : PartialChange<ConcernUiState> {
                     data = (oldState.data + data).distinctById(),
                     hasMore = hasMore,
                     nextPageTag = nextPageTag,
+                    forumCursor = nextForumCursor,
                 )
                 is Failure -> oldState.copy(isLoadingMore = false)
             }
@@ -207,20 +345,21 @@ sealed interface ConcernPartialChange : PartialChange<ConcernUiState> {
             val data: List<ConcernData>,
             val hasMore: Boolean,
             val nextPageTag: String,
+            val nextForumCursor: Int = 0,
         ) : LoadMore()
 
-        data class Failure(
-            val error: Throwable,
-        ) : LoadMore()
+        data class Failure(val error: Throwable) : LoadMore()
     }
 }
 
 data class ConcernUiState(
+    val mode: ConcernMode = ConcernMode.FORUMS,
     val isRefreshing: Boolean = true,
     val isLoadingMore: Boolean = false,
     val hasMore: Boolean = true,
     val nextPageTag: String = "",
+    val forumCursor: Int = 0,
     val data: ImmutableList<ConcernData> = persistentListOf(),
-): UiState
+) : UiState
 
 sealed interface ConcernUiEvent : UiEvent
