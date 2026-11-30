@@ -425,7 +425,7 @@ interface MiniTiebaApi {
     @Headers("${Header.NO_COMMON_PARAMS}: BDUSS")
     @FormUrlEncoded
     fun oneKeySignIn(
-        @Url url: String = "http://tieba.baidu.com/tbmall/onekeySignin1",
+        @Url url: String = "https://tieba.baidu.com/tbmall/onekeySignin1",
         @Field("BDUSS") bduss: String = AccountUtil.getBduss()!!,
         @Field("ie") ie: String = "utf-8",
         @Field("tbs") tbs: String = AccountUtil.getLoginInfo()!!.tbs

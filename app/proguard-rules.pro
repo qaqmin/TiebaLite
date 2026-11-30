@@ -123,8 +123,6 @@
 
 -keep class cn.jzvd.*{*;}
 
--keep class com.gyf.immersionbar.* {*;}
--dontwarn com.gyf.immersionbar.**
 
 -keep class com.huanchengfly.tieba.post.models.** { *; }
 -keep class com.huanchengfly.tieba.post.api.models.** { *; }
@@ -133,12 +131,6 @@
 
 -dontwarn com.yanzhenjie.permission.**
 
--keep public class * implements com.bumptech.glide.module.GlideModule
--keep public class * extends com.bumptech.glide.module.AppGlideModule
--keep public enum com.bumptech.glide.load.ImageHeaderParser$** {
-  **[] $VALUES;
-  public *;
-}
 
 # LitePal相关
 -keep class org.litepal.** {
