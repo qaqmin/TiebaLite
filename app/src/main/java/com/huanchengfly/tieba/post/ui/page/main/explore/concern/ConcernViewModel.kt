@@ -141,7 +141,7 @@ class ConcernViewModel @Inject constructor() :
                                 val usersById = data.user_list.associateBy { it.id }
                                 data.thread_list.map { thread ->
                                     thread.copy(
-                                        author = thread.author ?: usersById[thread.authorId],
+                                        author = usersById[thread.authorId] ?: thread.author,
                                         forumId = if (thread.forumId != 0L) thread.forumId else forum.id,
                                         forumName = thread.forumName.ifBlank { forum.name },
                                                                             )
