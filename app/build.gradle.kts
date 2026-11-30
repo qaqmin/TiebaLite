@@ -49,6 +49,9 @@ android {
         targetSdk = 36
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            if (project.findProperty("includeX86_64")?.toString()?.toBoolean() == true) {
+                abiFilters += "x86_64"
+            }
         }
         versionCode = applicationVersionCode
         versionName = applicationVersionName
@@ -187,7 +190,6 @@ dependencies {
     implementation(hilt.android)
     ksp(hilt.compiler)
     implementation(androidx.hilt.navigation.compose)
-    ksp(androidx.hilt.compiler)
 
     implementation(accompanist.drawablepainter)
     implementation(accompanist.insets.ui)
@@ -206,7 +208,7 @@ dependencies {
     implementation(compose.bom)
     androidTestImplementation(compose.bom)
 
-    runtimeOnly(compose.runtime.tracing)
+    debugRuntimeOnly(compose.runtime.tracing)
     implementation(compose.animation)
     implementation(compose.animation.graphics)
     implementation(compose.material)
@@ -263,11 +265,6 @@ dependencies {
     androidTestImplementation(androidx.test.espresso.core)
     androidTestRuntimeOnly(androidx.test.runner)
 
-    //Glide
-    implementation(glide.core)
-    ksp(glide.ksp)
-    implementation(glide.okhttp3.integration)
-
     implementation(google.material)
 
     implementation(okhttp3.core)
@@ -279,12 +276,8 @@ dependencies {
     implementation(com.jaredrummler.colorpicker)
 
     implementation(github.matisse)
+    compileOnly("com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0")
     implementation(xx.permissions)
-    implementation(com.gyf.immersionbar.immersionbar)
 
     implementation(com.github.yalantis.ucrop)
-
-    implementation(appcenter.analytics)
-    implementation(appcenter.crashes)
-    implementation(appcenter.distribute)
 }

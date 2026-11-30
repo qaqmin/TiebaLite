@@ -24,7 +24,7 @@ import androidx.annotation.Keep
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
-import com.gyf.immersionbar.ImmersionBar
+import androidx.core.view.WindowCompat
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.App.Companion.INSTANCE
 import com.huanchengfly.tieba.post.R
@@ -243,37 +243,34 @@ abstract class BaseActivity : AppCompatActivity(), ExtraRefreshable, CoroutineSc
         refreshStatusBarColor()
     }
 
+    @Suppress("DEPRECATION")
     open fun refreshStatusBarColor() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (ThemeUtil.isTranslucentTheme()) {
-            ImmersionBar.with(this)
-                .transparentBar()
-                .init()
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.statusBarColor = Color.TRANSPARENT
+            window.navigationBarColor = Color.TRANSPARENT
         } else {
-            ImmersionBar.with(this).apply {
-                if (customStatusColor != -1) {
-                    statusBarColorInt(customStatusColor)
-                    autoStatusBarDarkModeEnable(true)
-                } else {
-                    statusBarColorInt(
-                        calcStatusBarColorInt(
-                            this@BaseActivity,
-                            ThemeUtils.getColorByAttr(this@BaseActivity, R.attr.colorToolbar)
-                        )
-                    )
-                    statusBarDarkFont(ThemeUtil.isStatusBarFontDark())
-                }
-                fitsSystemWindowsInt(
-                    true,
-                    ThemeUtils.getColorByAttr(this@BaseActivity, R.attr.colorBackground)
+            WindowCompat.setDecorFitsSystemWindows(window, true)
+            val statusBarColor = if (customStatusColor != -1) {
+                customStatusColor
+            } else {
+                calcStatusBarColorInt(
+                    this@BaseActivity,
+                    ThemeUtils.getColorByAttr(this@BaseActivity, R.attr.colorToolbar)
                 )
-                navigationBarColorInt(
-                    ThemeUtils.getColorByAttr(
-                        this@BaseActivity,
-                        R.attr.colorNavBar
-                    )
-                )
-                navigationBarDarkIcon(ThemeUtil.isNavigationBarFontDark())
-            }.init()
+            }
+            window.statusBarColor = statusBarColor
+            controller.isAppearanceLightStatusBars = if (customStatusColor != -1) {
+                androidx.core.graphics.ColorUtils.calculateLuminance(customStatusColor) > 0.5
+            } else {
+                ThemeUtil.isStatusBarFontDark()
+            }
+            window.navigationBarColor = ThemeUtils.getColorByAttr(
+                this@BaseActivity,
+                R.attr.colorNavBar
+            )
+            controller.isAppearanceLightNavigationBars = ThemeUtil.isNavigationBarFontDark()
         }
         if (!statusBarTinted) {
             statusBarTinted = true

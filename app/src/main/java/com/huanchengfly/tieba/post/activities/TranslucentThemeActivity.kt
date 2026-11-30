@@ -29,7 +29,7 @@ import com.github.panpf.sketch.request.LoadResult
 import com.github.panpf.sketch.request.execute
 import com.github.panpf.sketch.resize.Scale
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.gyf.immersionbar.ImmersionBar
+import androidx.core.view.WindowCompat
 import com.huanchengfly.tieba.post.*
 import com.huanchengfly.tieba.post.App.Companion.translucentBackground
 import com.huanchengfly.tieba.post.adapters.TranslucentThemeColorAdapter
@@ -198,10 +198,11 @@ class TranslucentThemeActivity : BaseActivity(), View.OnClickListener, OnSeekBar
         }
     }
 
+    @Suppress("DEPRECATION")
     override fun refreshStatusBarColor() {
-        ImmersionBar.with(this)
-            .transparentBar()
-            .init()
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
     }
 
     override fun getLayoutId(): Int {
