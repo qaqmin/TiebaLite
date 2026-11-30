@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.utils
 
+import androidx.annotation.VisibleForTesting
 import com.huanchengfly.tieba.post.api.models.MessageListBean
 import com.huanchengfly.tieba.post.api.models.protos.Post
 import com.huanchengfly.tieba.post.api.models.protos.SubPostList
@@ -11,9 +12,10 @@ import com.huanchengfly.tieba.post.models.database.Block.Companion.getKeywords
 import org.litepal.LitePal
 import org.litepal.extension.delete
 import org.litepal.extension.findAllAsync
+import java.util.concurrent.CopyOnWriteArrayList
 
 object BlockManager {
-    private val blockList: MutableList<Block> = mutableListOf()
+    private val blockList: MutableList<Block> = CopyOnWriteArrayList()
 
     val blackList: List<Block>
         get() = blockList.filter { it.category == Block.CATEGORY_BLACK_LIST }
@@ -44,28 +46,40 @@ object BlockManager {
 
     fun init() {
         LitePal.findAllAsync<Block>().listen { blocks ->
+            blockList.clear()
             blockList.addAll(blocks)
         }
     }
 
+    @VisibleForTesting
+    internal fun setBlocksForTest(blocks: List<Block>) {
+        blockList.clear()
+        blockList.addAll(blocks)
+    }
+
+    private fun matchesKeywordBlock(block: Block, content: String): Boolean {
+        if (block.type != Block.TYPE_KEYWORD) return false
+        val keywords = block.getKeywords().filter { it.isNotBlank() }
+        return keywords.isNotEmpty() && keywords.all { content.contains(it) }
+    }
+
+    private fun matchesUserBlock(block: Block, userId: Long, userName: String?): Boolean {
+        if (block.type != Block.TYPE_USER) return false
+        val uidMatch = userId > 0L && !block.uid.isNullOrEmpty() && block.uid == userId.toString()
+        val nameMatch = !userName.isNullOrEmpty() && !block.username.isNullOrEmpty() && block.username == userName
+        return uidMatch || nameMatch
+    }
+
     fun shouldBlock(content: String): Boolean {
-        return blackList.any { block ->
-            block.type == Block.TYPE_KEYWORD
-                    && block.getKeywords().all { content.contains(it) }
-        } && whiteList.none { block ->
-            block.type == Block.TYPE_KEYWORD
-                    && block.getKeywords().all { content.contains(it) }
-        }
+        if (content.isEmpty()) return false
+        return blackList.any { matchesKeywordBlock(it, content) } &&
+            whiteList.none { matchesKeywordBlock(it, content) }
     }
 
     fun shouldBlock(userId: Long = 0L, userName: String? = null): Boolean {
-        return blackList.any { block ->
-            block.type == Block.TYPE_USER
-                    && (block.uid == userId.toString() || block.username == userName)
-        } && whiteList.none { block ->
-            block.type == Block.TYPE_USER
-                    && (block.uid == userId.toString() || block.username == userName)
-        }
+        if (userId <= 0L && userName.isNullOrEmpty()) return false
+        return blackList.any { matchesUserBlock(it, userId, userName) } &&
+            whiteList.none { matchesUserBlock(it, userId, userName) }
     }
 
     fun ThreadInfo.shouldBlock(): Boolean =
