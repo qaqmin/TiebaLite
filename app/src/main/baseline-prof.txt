@@ -1,0 +1,17 @@
+# TiebaLite Baseline Profile (HRF)
+# Precompiles startup, Compose UI, feeds, forum, thread detail, networking, and image loading paths.
+
+HSPLcom/huanchengfly/tieba/post/App;->**(**)**
+HSPLcom/huanchengfly/tieba/post/MainActivityV2**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/arch/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/ui/page/main/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/ui/page/forum/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/ui/page/thread/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/ui/page/subposts/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/ui/widgets/compose/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/ui/common/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/api/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/repository/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/utils/**;->**(**)**
+HSPLcom/huanchengfly/tieba/post/models/**;->**(**)**
+HSPLcom/github/panpf/sketch/**;->**(**)**

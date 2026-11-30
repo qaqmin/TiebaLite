@@ -15,7 +15,11 @@ import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.R
 import com.zhihu.matisse.Matisse
 import com.zhihu.matisse.MimeType
-import com.zhihu.matisse.engine.impl.GlideEngine
+import android.graphics.drawable.Drawable
+import android.widget.ImageView
+import com.github.panpf.sketch.request.DisplayRequest
+import com.github.panpf.sketch.request.enqueue
+import com.zhihu.matisse.engine.ImageEngine
 import com.zhihu.matisse.ui.MatisseActivity
 
 fun AppCompatActivity.registerPickMediasLauncher(callback: (PickMediasResult) -> Unit): ActivityResultLauncher<PickMediasRequest> {
@@ -136,7 +140,7 @@ object PickMediasContract : ActivityResultContract<PickMediasRequest, PickMedias
             .theme(if (ThemeUtil.isNightMode()) R.style.Matisse_Dracula else R.style.Matisse_Zhihu)
             .countable(input.maxItems > 1)
             .maxSelectable(input.maxItems)
-            .imageEngine(GlideEngine())
+            .imageEngine(SketchImageEngine())
         return Intent(context, MatisseActivity::class.java)
     }
 
@@ -151,4 +155,64 @@ object PickMediasContract : ActivityResultContract<PickMediasRequest, PickMedias
         }
         return PickMediasResult(id, Matisse.obtainResult(intent))
     }
+}
+private class SketchImageEngine : ImageEngine {
+    override fun loadThumbnail(
+        context: Context,
+        resize: Int,
+        placeholder: Drawable?,
+        imageView: ImageView,
+        uri: Uri,
+    ) {
+        DisplayRequest(context, uri.toString()) {
+            placeholder?.let { placeholder(it) }
+            resize(resize, resize)
+            target(imageView)
+        }.enqueue()
+    }
+
+    override fun loadGifThumbnail(
+        context: Context,
+        resize: Int,
+        placeholder: Drawable?,
+        imageView: ImageView,
+        uri: Uri,
+    ) {
+        loadThumbnail(context, resize, placeholder, imageView, uri)
+    }
+
+    override fun loadImage(
+        context: Context,
+        resizeX: Int,
+        resizeY: Int,
+        imageView: ImageView,
+        uri: Uri,
+    ) {
+        DisplayRequest(context, uri.toString()) {
+            resize(resizeX, resizeY)
+            target(imageView)
+        }.enqueue()
+    }
+
+    override fun loadGifImage(
+        context: Context,
+        resizeX: Int,
+        resizeY: Int,
+        imageView: ImageView,
+        uri: Uri,
+    ) {
+        loadImage(context, resizeX, resizeY, imageView, uri)
+    }
+
+    override fun loadLargeImage(
+        context: Context,
+        resizeX: Int,
+        resizeY: Int,
+        imageView: com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView,
+        uri: Uri,
+    ) {
+        imageView.setImage(com.davemorrissey.labs.subscaleview.ImageSource.uri(uri))
+    }
+
+    override fun supportAnimatedGif(): Boolean = true
 }

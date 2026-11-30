@@ -6,49 +6,57 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import com.huanchengfly.tieba.post.App
 
+@Suppress("DEPRECATION")
 fun isNetworkConnected(context: Context = App.INSTANCE): Boolean {
     val connectivityManager =
-        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+    return if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
         val activeNetwork = connectivityManager.activeNetworkInfo ?: return false
-        return activeNetwork.isConnected
+        activeNetwork.isConnected
     } else {
         val network = connectivityManager.activeNetwork ?: return false
         val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 }
 
 object NetworkUtil {
+    @Suppress("DEPRECATION")
     fun isNetworkConnected(context: Context?): Boolean {
-        if (context == null) {
-            return false
+        if (context == null) return false
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } else {
+            cm.activeNetworkInfo?.isConnected == true
         }
-        val mConnectivityManager = context
-            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val mNetworkInfo = mConnectivityManager.activeNetworkInfo ?: return false
-        return mNetworkInfo.isConnected
     }
 
+    @Suppress("DEPRECATION")
     fun isWifiConnected(context: Context?): Boolean {
-        if (context == null) {
-            return false
+        if (context == null) return false
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        } else {
+            cm.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true
         }
-        val mConnectivityManager = context
-            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val mWiFiNetworkInfo = mConnectivityManager
-            .getNetworkInfo(ConnectivityManager.TYPE_WIFI) ?: return false
-        return mWiFiNetworkInfo.isConnected
     }
 
+    @Suppress("DEPRECATION")
     fun isMobileConnected(context: Context?): Boolean {
-        if (context == null) {
-            return false
+        if (context == null) return false
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        } else {
+            cm.getNetworkInfo(ConnectivityManager.TYPE_MOBILE)?.isConnected == true
         }
-        val mConnectivityManager = context
-            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val mMobileNetworkInfo = mConnectivityManager
-            .getNetworkInfo(ConnectivityManager.TYPE_MOBILE) ?: return false
-        return mMobileNetworkInfo.isConnected
     }
 }
