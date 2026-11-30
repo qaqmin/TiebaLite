@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.settings.more
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.ExperimentalMaterialApi
@@ -8,7 +10,9 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.OfflineBolt
+import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,10 +42,13 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
+import com.huanchengfly.tieba.post.utils.BackupManager
 import com.huanchengfly.tieba.post.utils.ImageCacheUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
 import androidx.navigation.NavHostController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.thread
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -68,6 +75,47 @@ fun MoreSettingsPage(
     ) { paddingValues ->
         val snackbarHostState = LocalSnackbarHostState.current
         val context = LocalContext.current
+        val exportBackupLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            if (uri != null) {
+                coroutineScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val json = BackupManager.exportToJson()
+                            context.contentResolver.openOutputStream(uri)?.use { out ->
+                                out.write(json.toByteArray(Charsets.UTF_8))
+                            } ?: error("无法写入目标文件")
+                        }
+                    }
+                    snackbarHostState.showSnackbar(
+                        if (result.isSuccess) "备份已导出（不含账号登录信息）"
+                        else "导出失败：${result.exceptionOrNull()?.localizedMessage ?: "未知错误"}"
+                    )
+                }
+            }
+        }
+        val importBackupLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                coroutineScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val raw = context.contentResolver.openInputStream(uri)?.use { input ->
+                                input.readBytes().toString(Charsets.UTF_8)
+                            } ?: error("无法读取所选文件")
+                            BackupManager.importFromJson(raw).getOrThrow()
+                        }
+                    }
+                    val msg = result.fold(
+                        onSuccess = { "已导入 ${it.blocksAdded} 条屏蔽规则、${it.draftsAdded} 条草稿" },
+                        onFailure = { "导入失败：${it.localizedMessage ?: "文件格式无效"}" }
+                    )
+                    snackbarHostState.showSnackbar(msg)
+                }
+            }
+        }
         var cacheSize by remember { mutableStateOf("0.0B") }
         LaunchedEffect(Unit) {
             thread {
@@ -162,6 +210,40 @@ fun MoreSettingsPage(
                         }
                     },
                     summary = stringResource(id = R.string.tip_cache, cacheSize)
+                )
+            }
+            prefsItem {
+                TextPref(
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.Upload,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    enabled = true,
+                    title = "导出备份（JSON）",
+                    onClick = { exportBackupLauncher.launch("tiebalite-backup.json") },
+                    summary = "导出屏蔽规则与草稿箱，不含登录凭证"
+                )
+            }
+            prefsItem {
+                TextPref(
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.Download,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    enabled = true,
+                    title = "导入备份（JSON）",
+                    onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
+                    summary = "从备份文件合并恢复屏蔽规则与草稿"
                 )
             }
             prefsItem {
