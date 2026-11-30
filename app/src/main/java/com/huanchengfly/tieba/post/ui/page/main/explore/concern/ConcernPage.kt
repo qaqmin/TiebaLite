@@ -41,6 +41,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.BindScrollPauseImageLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import kotlinx.collections.immutable.persistentListOf
 
@@ -93,6 +94,7 @@ fun ConcernPage(
     }
 
     val lazyListState = rememberLazyListState()
+    BindScrollPauseImageLoad(lazyListState)
     viewModel.bindScrollToTopEvent(lazyListState = lazyListState)
 
     Box(
