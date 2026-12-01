@@ -34,7 +34,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -66,11 +69,18 @@ class PersonalizedViewModel @Inject constructor() :
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun toPartialChangeFlow(intentFlow: Flow<PersonalizedUiIntent>): Flow<PersonalizedPartialChange> =
             merge(
-                intentFlow.filterIsInstance<PersonalizedUiIntent.Refresh>().flatMapConcat { produceRefreshPartialChange() },
+                intentFlow
+                    .filter { it is PersonalizedUiIntent.Refresh || it is PersonalizedUiIntent.SetFollowMode }
+                    .flatMapLatest { intent ->
+                        when (intent) {
+                            is PersonalizedUiIntent.Refresh -> produceRefreshPartialChange()
+                            is PersonalizedUiIntent.SetFollowMode -> intent.producePartialChange()
+                            else -> flowOf()
+                        }
+                    },
                 intentFlow.filterIsInstance<PersonalizedUiIntent.LoadMore>().flatMapConcat { it.producePartialChange() },
                 intentFlow.filterIsInstance<PersonalizedUiIntent.Dislike>().flatMapConcat { it.producePartialChange() },
                 intentFlow.filterIsInstance<PersonalizedUiIntent.Agree>().flatMapConcat { it.producePartialChange() },
-                intentFlow.filterIsInstance<PersonalizedUiIntent.SetFollowMode>().flatMapConcat { it.producePartialChange() },
             )
 
         /** 「只看已关注」模式下按 forumId 过滤；空列表（未登录/加载失败）不过滤，避免整页空白 */

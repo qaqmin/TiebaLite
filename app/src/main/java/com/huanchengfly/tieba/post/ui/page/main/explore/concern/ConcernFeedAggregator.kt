@@ -12,14 +12,25 @@ data class ForumBatchPlan(
 
 /**
  * 「动态 → 关注」已关注贴吧聚合流纯逻辑工具：
- * - 分批控并发（默认每批 6 个吧），避免一次性并发过多触发贴吧限流
+ * - 每批 5 个吧（配合 5 并发，1 轮网络往返即可出首屏）
+ * - 支持下拉刷新批次轮换：多吧用户每次下拉自动轮换到下一批关注贴吧，避免重复刷出同一批静态帖子
  * - 当关注吧数 <= BATCH_SIZE 时，分页自动翻到各吧的第 2/3/... 页，保证可继续上拉加载
- * - 当关注吧数 > BATCH_SIZE 时，先按批次轮询各吧第 1 页，全部扫完后再翻第 2 页
  * - 过滤置顶帖（isTop == 1）与直播帖（ala_info != null），按最后回复时间 lastTimeInt 倒序去重混排
  */
 object ConcernFeedAggregator {
-    const val BATCH_SIZE = 6
+    const val BATCH_SIZE = 5
     const val MAX_FRS_PAGE = 5
+
+    fun refreshStartCursor(
+        forumCount: Int,
+        refreshRound: Int,
+        batchSize: Int = BATCH_SIZE,
+    ): Int {
+        if (forumCount <= 0 || batchSize <= 0) return 0
+        val batchesPerRound = (forumCount + batchSize - 1) / batchSize
+        if (batchesPerRound <= 1) return 0
+        return refreshRound.coerceAtLeast(0) % batchesPerRound
+    }
 
     fun planBatch(
         allForums: List<FollowedForumInfo>,
