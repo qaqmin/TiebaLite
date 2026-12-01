@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.67 — In-Thread Search, Markdown Export & Thread Scroll Optimization
+
+> ### 🔎 Search Floors, Export Clean Markdown & Smoother Long-Thread Reading
+> Practical reading tools right inside the thread menu:
+> - **In-Thread Search & Floor Jump**: Added **Search / Jump Floor** in the thread bottom menu to filter loaded posts, authors, and sub-posts by keyword (case-insensitive) or jump straight to a floor number (`15`, `#15`).
+> - **Export Thread to Markdown**: Export loaded posts (full thread or OP-only mode, including sub-post quotes) into a clean `.md` file via Android SAF for offline reading and archiving.
+> - **Thread Scroll-Pause Decoding**: Wired `BindScrollPauseImageLoad` into `ThreadPage` to cut fling jank on image-heavy threads.
+
 ## 🆕 v4.0.66 — Smoother Fling Decoding & ROM State Resilience
 
 > ### 🏎️ Zero-Recomposition Scroll Image Pause & Background-Kill Protection
