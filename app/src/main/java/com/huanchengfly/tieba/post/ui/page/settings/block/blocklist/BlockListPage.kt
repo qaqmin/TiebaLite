@@ -92,7 +92,23 @@ fun BlockListPage(
             )
         }
     ) {
-        Text(text = stringResource(id = R.string.tip_add_block) + "\n进阶语法：正则 /词1|词2/i，按吧屏蔽 @吧名:关键词")
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(id = R.string.tip_add_block),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = ExtendedTheme.colors.textSecondary,
+            )
+            Text(
+                text = "进阶：正则 /词1|词2/i · 按吧 @吧名:关键词",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = ExtendedTheme.colors.textSecondary,
+            )
+        }
     }
 
     val context = LocalContext.current
