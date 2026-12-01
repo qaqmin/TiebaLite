@@ -88,6 +88,15 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.69 — Faster Explore & Followed Feeds, Instant Tab Switching & Pull-to-Refresh Rotation
+
+> ### ⚡ Single-RTT Forum Aggregation, TTL Caching & Zero-Stall Mode Switching
+> Fixed real-world refresh slowness and static pull-to-refresh on accounts following many forums:
+> - **Followed-Forum List TTL Cache**: `FollowedForumsRepository` now caches the followed-forum list for 10 minutes with silent background sync, eliminating serial multi-page re-fetches on every pull-to-refresh.
+> - **Single-RTT Aggregation & Per-Forum Timeouts**: Tuned batch size to 5 with 5-way concurrency and a 3s per-forum timeout so slow forums never block the whole feed.
+> - **Instant Tab Switching & `flatMapLatest`**: Unified `SwitchMode`/`Refresh` under `flatMapLatest` (cancelling stale in-flight requests in both Concern and Recommend feeds) and added per-tab in-memory snapshots so switching between **Followed Forums** and **Followed Users** restores instantly.
+> - **Pull-to-Refresh Batch Rotation**: Pulling to refresh now rotates across followed-forum batches with an update count toast instead of repeatedly fetching the exact same top-6 list.
+
 ## 🆕 v4.0.68 — Native Edge-to-Edge Migration, Faster Cold Start & Core Unit Tests
 
 > ### ⚡ Zero Accompanist SystemUiController, Leaner Startup & Protocol Safeguards
