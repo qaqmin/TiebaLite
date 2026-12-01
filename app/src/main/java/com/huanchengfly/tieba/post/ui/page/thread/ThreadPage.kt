@@ -79,6 +79,7 @@ import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -677,6 +678,46 @@ fun ThreadPage(
     }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val savedReadingProgress = remember(threadId) {
+        if (postId == 0L) ThreadReadingProgressStore.get(context, threadId) else null
+    }
+    var readingProgressPrompted by remember(threadId) { mutableStateOf(false) }
+    DisposableEffect(threadId) {
+        onDispose {
+            val floor = lastVisibilityPost?.get { floor } ?: 0
+            val pid = lastVisibilityPost?.get { id } ?: 0L
+            if (floor >= ThreadReadingProgressStore.MIN_FLOOR_TO_SAVE && pid > 0L) {
+                ThreadReadingProgressStore.save(context, threadId, floor, pid)
+            }
+        }
+    }
+    LaunchedEffect(threadId, data.isNotEmpty(), savedReadingProgress) {
+        val saved = savedReadingProgress ?: return@LaunchedEffect
+        if (readingProgressPrompted || data.isEmpty()) return@LaunchedEffect
+        readingProgressPrompted = true
+        val res = scaffoldState.snackbarHostState.showSnackbar(
+            message = "上次看到第 ${saved.floor} 楼",
+            actionLabel = "跳转",
+            duration = SnackbarDuration.Long,
+        )
+        if (res == SnackbarResult.ActionPerformed) {
+            val localIdx = data.indexOfFirst { it.post.get { id } == saved.postId || it.post.get { floor } == saved.floor }
+            if (localIdx >= 0) {
+                lazyListState.animateScrollToItem((localIdx + 2).coerceAtLeast(0))
+            } else if (saved.postId > 0L) {
+                viewModel.send(
+                    ThreadUiIntent.Load(
+                        threadId = threadId,
+                        page = 0,
+                        postId = saved.postId,
+                        forumId = curForumId,
+                        seeLz = isSeeLz,
+                        sortType = curSortType,
+                    )
+                )
+            }
+        }
+    }
     val exportMarkdownLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/markdown")
     ) { uri ->
