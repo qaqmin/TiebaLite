@@ -174,6 +174,7 @@ import com.huanchengfly.tieba.post.utils.DateTimeUtils.getRelativeTimeString
 import com.huanchengfly.tieba.post.utils.HistoryUtil
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
+import com.huanchengfly.tieba.post.utils.ImageUtil
 import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.Util.getIconColorByLevel
 import com.huanchengfly.tieba.post.utils.appPreferences
@@ -1806,6 +1807,28 @@ fun PostCard(
                         }
                     ) {
                         Text(text = stringResource(id = R.string.menu_copy))
+                    }
+                }
+                val postImageUrls = remember(post.id, post.content) {
+                    PostImageExtractor.extractImageUrls(post.content)
+                }
+                if (postImageUrls.isNotEmpty()) {
+                    DropdownMenuItem(
+                        onClick = {
+                            menuState.expanded = false
+                            context.toastShort(
+                                if (postImageUrls.size == 1) "正在保存本层图片…"
+                                else "正在批量保存本层 ${postImageUrls.size} 张图片…"
+                            )
+                            postImageUrls.forEach { url ->
+                                ImageUtil.download(context, url)
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = if (postImageUrls.size == 1) "保存本层图片"
+                            else "保存本层全部图片 (${postImageUrls.size}张)"
+                        )
                     }
                 }
                 DropdownMenuItem(
