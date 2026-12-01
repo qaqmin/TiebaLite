@@ -79,18 +79,30 @@ fun ConcernPage(
         prop1 = ConcernUiState::forumCursor,
         initial = 0
     )
+    val forumRefreshRound by viewModel.uiState.collectPartialAsState(
+        prop1 = ConcernUiState::forumRefreshRound,
+        initial = 0
+    )
+    val forumsSnapshot by viewModel.uiState.collectPartialAsState(
+        prop1 = ConcernUiState::forumsSnapshot,
+        initial = ConcernModeSnapshot()
+    )
+    val usersSnapshot by viewModel.uiState.collectPartialAsState(
+        prop1 = ConcernUiState::usersSnapshot,
+        initial = ConcernModeSnapshot()
+    )
     val data by viewModel.uiState.collectPartialAsState(
         prop1 = ConcernUiState::data,
         initial = persistentListOf()
     )
     val pullRefreshState = rememberPullRefreshState(
         refreshing = isRefreshing,
-        onRefresh = { viewModel.send(ConcernUiIntent.Refresh(mode)) })
+        onRefresh = { viewModel.send(ConcernUiIntent.Refresh(mode, manualRefresh = true, refreshRound = forumRefreshRound)) })
 
     onGlobalEvent<GlobalEvent.Refresh>(
         filter = { it.key == "concern" }
     ) {
-        viewModel.send(ConcernUiIntent.Refresh(mode))
+        viewModel.send(ConcernUiIntent.Refresh(mode, manualRefresh = true, refreshRound = forumRefreshRound))
     }
 
     val lazyListState = rememberLazyListState()
@@ -120,7 +132,8 @@ fun ConcernPage(
                             currentMode = mode,
                             onSelect = { target ->
                                 if (target != mode) {
-                                    viewModel.send(ConcernUiIntent.SwitchMode(target))
+                                    val cached = if (target == ConcernMode.FORUMS) forumsSnapshot.loaded else usersSnapshot.loaded
+                                    viewModel.send(ConcernUiIntent.SwitchMode(target, hasCachedData = cached))
                                 }
                             }
                         )
