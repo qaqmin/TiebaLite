@@ -12,10 +12,13 @@ import com.huanchengfly.tieba.post.models.database.Block.Companion.getKeywords
 import org.litepal.LitePal
 import org.litepal.extension.delete
 import org.litepal.extension.findAllAsync
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 object BlockManager {
     private val blockList: MutableList<Block> = CopyOnWriteArrayList()
+    private val regexCache = ConcurrentHashMap<String, Regex>()
+    private val invalidRegexKeys = ConcurrentHashMap.newKeySet<String>()
 
     val blackList: List<Block>
         get() = blockList.filter { it.category == Block.CATEGORY_BLACK_LIST }
@@ -57,10 +60,58 @@ object BlockManager {
         blockList.addAll(blocks)
     }
 
-    private fun matchesKeywordBlock(block: Block, content: String): Boolean {
+    private fun normalizeForumName(name: String?): String =
+        name?.trim()?.removeSuffix("吧")?.lowercase().orEmpty()
+
+    private fun getOrCompileRegex(pattern: String, ignoreCase: Boolean): Regex? {
+        val cacheKey = "${if (ignoreCase) "i:" else "s:"}$pattern"
+        if (cacheKey in invalidRegexKeys) return null
+        return regexCache.computeIfAbsent(cacheKey) {
+            try {
+                if (ignoreCase) Regex(pattern, RegexOption.IGNORE_CASE) else Regex(pattern)
+            } catch (_: Exception) {
+                invalidRegexKeys.add(cacheKey)
+                Regex("(?!)")
+            }
+        }.takeUnless { cacheKey in invalidRegexKeys }
+    }
+
+    internal fun matchesSingleToken(token: String, content: String, forumName: String? = null): Boolean {
+        val raw = token.trim()
+        if (raw.isEmpty()) return false
+
+        var rule = raw
+        if (raw.startsWith("@")) {
+            val sepIdx = raw.indexOfAny(charArrayOf(':', '：'))
+            if (sepIdx > 1 && sepIdx < raw.lastIndex) {
+                val targetForum = normalizeForumName(raw.substring(1, sepIdx))
+                val actualForum = normalizeForumName(forumName)
+                if (targetForum.isEmpty() || actualForum != targetForum) {
+                    return false
+                }
+                rule = raw.substring(sepIdx + 1).trim()
+                if (rule.isEmpty()) return false
+            }
+        }
+
+        if (rule.startsWith("/") && rule.length >= 3) {
+            val ignoreCase = rule.endsWith("/i") && rule.length >= 4
+            val isRegexLiteral = ignoreCase || rule.endsWith("/")
+            if (isRegexLiteral) {
+                val pattern = if (ignoreCase) rule.substring(1, rule.length - 2) else rule.substring(1, rule.length - 1)
+                if (pattern.isEmpty()) return false
+                val compiled = getOrCompileRegex(pattern, ignoreCase) ?: return false
+                return compiled.containsMatchIn(content)
+            }
+        }
+
+        return content.contains(rule)
+    }
+
+    private fun matchesKeywordBlock(block: Block, content: String, forumName: String? = null): Boolean {
         if (block.type != Block.TYPE_KEYWORD) return false
         val keywords = block.getKeywords().filter { it.isNotBlank() }
-        return keywords.isNotEmpty() && keywords.all { content.contains(it) }
+        return keywords.isNotEmpty() && keywords.all { matchesSingleToken(it, content, forumName) }
     }
 
     private fun matchesUserBlock(block: Block, userId: Long, userName: String?): Boolean {
@@ -70,10 +121,10 @@ object BlockManager {
         return uidMatch || nameMatch
     }
 
-    fun shouldBlock(content: String): Boolean {
+    fun shouldBlock(content: String, forumName: String? = null): Boolean {
         if (content.isEmpty()) return false
-        return blackList.any { matchesKeywordBlock(it, content) } &&
-            whiteList.none { matchesKeywordBlock(it, content) }
+        return blackList.any { matchesKeywordBlock(it, content, forumName) } &&
+            whiteList.none { matchesKeywordBlock(it, content, forumName) }
     }
 
     fun shouldBlock(userId: Long = 0L, userName: String? = null): Boolean {
@@ -82,14 +133,16 @@ object BlockManager {
             whiteList.none { matchesUserBlock(it, userId, userName) }
     }
 
-    fun ThreadInfo.shouldBlock(): Boolean =
-        shouldBlock(title) || shouldBlock(abstractText) || shouldBlock(authorId, author?.name)
+    fun ThreadInfo.shouldBlock(): Boolean {
+        val fname = forumName.ifBlank { forumInfo?.name.orEmpty() }.takeIf { it.isNotBlank() }
+        return shouldBlock(title, fname) || shouldBlock(abstractText, fname) || shouldBlock(authorId, author?.name)
+    }
 
-    fun Post.shouldBlock(): Boolean =
-        shouldBlock(content.plainText) || shouldBlock(author_id, author?.name)
+    fun Post.shouldBlock(forumName: String? = null): Boolean =
+        shouldBlock(content.plainText, forumName) || shouldBlock(author_id, author?.name)
 
-    fun SubPostList.shouldBlock(): Boolean =
-        shouldBlock(content.plainText) || shouldBlock(author_id, author?.name)
+    fun SubPostList.shouldBlock(forumName: String? = null): Boolean =
+        shouldBlock(content.plainText, forumName) || shouldBlock(author_id, author?.name)
 
     fun MessageListBean.MessageInfoBean.shouldBlock(): Boolean =
         shouldBlock(content.orEmpty()) || shouldBlock(

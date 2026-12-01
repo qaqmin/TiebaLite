@@ -56,6 +56,9 @@ import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.InsertPhoto
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.AlertDialog
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -296,6 +299,44 @@ internal fun ReplyPageContent(
     }
     val textLength by remember { derivedStateOf { curText.length } }
     val isTextEmpty by remember { derivedStateOf { curText.isEmpty() } }
+    var showExitConfirmDialog by remember { mutableStateOf(false) }
+    BackHandler(enabled = !isTextEmpty && !replySuccess && !isReplying && curKeyboardType == NONE) {
+        showExitConfirmDialog = true
+    }
+    if (showExitConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitConfirmDialog = false },
+            backgroundColor = ExtendedTheme.colors.windowBackground,
+            title = {
+                Text(
+                    text = "确认退出回帖？",
+                    color = ExtendedTheme.colors.text,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Text(
+                    text = "当前已输入 ${curText.length} 字，草稿已自动保存，确认现在退出编辑吗？",
+                    color = ExtendedTheme.colors.textSecondary,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showExitConfirmDialog = false
+                        onBack()
+                    }
+                ) {
+                    Text("退出编辑", color = ExtendedTheme.colors.primary)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitConfirmDialog = false }) {
+                    Text("继续编辑", color = ExtendedTheme.colors.textSecondary)
+                }
+            },
+        )
+    }
 
     viewModel.onEvent<ReplyUiEvent.ReplySuccess> {
         if (it.expInc.isEmpty()) {

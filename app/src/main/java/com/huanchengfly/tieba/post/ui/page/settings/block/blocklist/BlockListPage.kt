@@ -92,7 +92,7 @@ fun BlockListPage(
             )
         }
     ) {
-        Text(text = stringResource(id = R.string.tip_add_block))
+        Text(text = stringResource(id = R.string.tip_add_block) + "\n进阶语法：正则 /词1|词2/i，按吧屏蔽 @吧名:关键词")
     }
 
     val context = LocalContext.current
