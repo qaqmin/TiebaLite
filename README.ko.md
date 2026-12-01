@@ -88,6 +88,13 @@ TiebaLite는 **비공식** 바이두 티에바 Android 클라이언트입니다.
 
 > **⚠️ 고지:** 본 소프트웨어와 소스 코드는 학습·교류 목적으로만 사용 가능하며, 상업적 이용은 엄격히 금지됩니다. 바이두 회사와는 아무런 관련이 없습니다.
 
+## 🆕 v4.0.66 — 스크롤 이미지 디코딩 최적화 및 ROM 복원력 강화
+
+> ### 🏎️ 재구성 없는 스크롤 일시정지 & 백그라운드 종료 콜백 보호
+> 실제 스크롤 부드러움과 중국계 ROM 백그라운드 회수 안정성에 집중했습니다:
+> - **고속 스크롤 시 이미지 디코딩 일시정지**: `snapshotFlow` 기반 `BindScrollPauseImageLoad`로 Sketch의 `PauseLoadWhenScrollingDrawableDecodeInterceptor`를 활성화해 추천·관심·게시판 목록의 프레임 드롭과 메모리 변동을 줄였습니다.
+> - **외부 콜백 손실 방지**: `LaunchActivityForResult`에 `PendingRequesterStore` 영속화를 적용해 HyperOS / ColorOS에서 백그라운드 Activity가 회수돼도 외부 콜백 결과를 안전하게 복원합니다.
+
 ## 🆕 v4.0.65 — ‘동향 → 관심’ 탭 전면 개편
 
 > ### 📡 팔로우한 게시판 최신글 통합 피드 + ‘팔로우한 사용자’ 원탭 전환

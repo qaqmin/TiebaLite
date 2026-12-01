@@ -1,5 +1,15 @@
 # AI_CHANGELOG
 
+## v4.0.66
+
+### 🇨🇳 中文
+
+列表滑动图片解码降载优化与国产 ROM 外部回调防丢失加固。
+
+- 性能：新增零重组滑动监听 `BindScrollPauseImageLoad`（基于 `snapshotFlow` + `DisposableEffect` 自动复位），激活 Sketch 的 `PauseLoadWhenScrollingDrawableDecodeInterceptor`，覆盖推荐流、关注流与吧内帖子列表，降低快速滑帖掉帧与内存抖动
+- 加固：`LaunchActivityForResult` 新增 `PendingRequesterStore` 持久化挂起请求 ID，防止 HyperOS / ColorOS 等国产 ROM 后台回收 Activity 后外部页面（如 WebView 选文件）回调结果被静默丢弃
+- 验证：在 Android 14 真机容器通过 6 轮快滑 `gfxinfo` 测试与 `always_finish_activities=1` 杀后台压测，全程 0 崩溃
+
 ## v4.0.65
 
 ### 🇨🇳 中文
