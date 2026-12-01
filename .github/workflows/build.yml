@@ -48,9 +48,21 @@ jobs:
       # keystore.properties 不入库（.gitignore），CI 现场生成——与 Codeberg 线同款，
       # 指向仓库内已跟踪的 app/tblite_debug.jks（alias/密码见文件内容）
       - name: Generate keystore.properties
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          printf 'keystore.file=app/tblite_debug.jks\nkeystore.password=tiebalite\nkeystore.key.alias=tiebalite\nkeystore.key.password=tiebalite\n' > keystore.properties
-          cat keystore.properties
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/tiebalite_release.jks
+            printf 'keystore.file=app/tiebalite_release.jks\nkeystore.password=%s\nkeystore.key.alias=%s\nkeystore.key.password=%s\n' \
+              "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+            echo "Using private release keystore from GitHub Secrets (alias=$KEY_ALIAS)"
+          else
+            printf 'keystore.file=app/tblite_debug.jks\nkeystore.password=tiebalite\nkeystore.key.alias=tiebalite\nkeystore.key.password=tiebalite\n' > keystore.properties
+            echo "Fallback to public tblite_debug.jks (no Secrets configured)"
+          fi
 
       # sweet-dependency 配置把官方源覆盖成了 aliyun 国内镜像（为 Codeberg/国内网络加的），
       # GitHub runner 在海外，拉镜像超时/不可用导致插件标记 artifact 解析失败
