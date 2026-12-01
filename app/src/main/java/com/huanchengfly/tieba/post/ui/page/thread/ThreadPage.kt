@@ -2,6 +2,18 @@ package com.huanchengfly.tieba.post.ui.page.thread
 
 import android.net.Uri
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.AlertDialog
+import androidx.compose.material.OutlinedTextField
+import androidx.compose.material.TextButton
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Search
+import com.huanchengfly.tieba.post.ui.widgets.compose.BindScrollPauseImageLoad
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -643,6 +655,8 @@ fun ThreadPage(
     var waitLoadSuccessAndScrollToFirstReply by remember { mutableStateOf(scrollToReply) }
 
     val lazyListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    BindScrollPauseImageLoad(lazyListState)
+    var showInThreadSearchDialog by remember { mutableStateOf(false) }
     val bottomSheetState = rememberModalBottomSheetState(
         initialValue = ModalBottomSheetValue.Hidden,
         skipHalfExpanded = true
@@ -662,6 +676,43 @@ fun ThreadPage(
     }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val exportMarkdownLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/markdown")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val markdown = ThreadMarkdownExporter.export(
+            threadId = threadId,
+            title = threadTitle,
+            forumName = curForumName,
+            seeLz = isSeeLz,
+            firstPost = firstPost?.get { this },
+            posts = data.map { it.post.get { this } },
+        )
+        coroutineScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(markdown.toByteArray(Charsets.UTF_8))
+                    }
+                }.isSuccess
+            }
+            context.toastShort(if (ok) "已导出 Markdown 帖子" else "导出 Markdown 失败")
+        }
+    }
+    if (showInThreadSearchDialog) {
+        InThreadSearchDialog(
+            firstPost = firstPost?.get { this },
+            posts = data.map { it.post.get { this } },
+            onDismiss = { showInThreadSearchDialog = false },
+            onJumpToHit = { hit ->
+                showInThreadSearchDialog = false
+                coroutineScope.launch {
+                    val targetIndex = if (hit.dataIndex < 0) 0 else (hit.dataIndex + 2).coerceAtLeast(0)
+                    lazyListState.animateScrollToItem(targetIndex)
+                }
+            },
+        )
+    }
     val openBottomSheet = {
         coroutineScope.launch {
             bottomSheetState.show()
@@ -1208,6 +1259,16 @@ fun ThreadPage(
                                 TiebaUtil.copyText(
                                     context,
                                     "https://tieba.baidu.com/p/$threadId?see_lz=${isSeeLz.booleanToString()}"
+                                )
+                            },
+                            onSearchInThreadClick = {
+                                closeBottomSheet()
+                                showInThreadSearchDialog = true
+                            },
+                            onExportMarkdownClick = {
+                                closeBottomSheet()
+                                exportMarkdownLauncher.launch(
+                                    ThreadMarkdownExporter.suggestFileName(threadId, threadTitle, isSeeLz)
                                 )
                             },
                             onReportClick = {
@@ -2054,6 +2115,8 @@ private fun ThreadMenu(
     onJumpPageClick: () -> Unit,
     onShareClick: () -> Unit,
     onCopyLinkClick: () -> Unit,
+    onSearchInThreadClick: () -> Unit,
+    onExportMarkdownClick: () -> Unit,
     onReportClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2184,6 +2247,20 @@ private fun ThreadMenu(
                 modifier = Modifier.fillMaxWidth(),
             )
             ListMenuItem(
+                icon = Icons.Rounded.Search,
+                text = "帖内搜索 / 跳楼层",
+                iconColor = ExtendedTheme.colors.text,
+                onClick = onSearchInThreadClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ListMenuItem(
+                icon = Icons.Rounded.Description,
+                text = "导出 Markdown",
+                iconColor = ExtendedTheme.colors.text,
+                onClick = onExportMarkdownClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ListMenuItem(
                 icon = Icons.Rounded.Report,
                 text = stringResource(id = R.string.title_report),
                 iconColor = ExtendedTheme.colors.text,
@@ -2203,4 +2280,92 @@ private fun ThreadMenu(
         // 弹层底部避让手势热区：内容整体抬出手势热区，防止点击穿透
         Spacer(modifier = Modifier.bottomBarInsetsPadding())
     }
+}
+
+
+@Composable
+private fun InThreadSearchDialog(
+    firstPost: Post?,
+    posts: List<Post>,
+    onDismiss: () -> Unit,
+    onJumpToHit: (ThreadSearchHit) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val hits = remember(query, firstPost, posts) {
+        ThreadSearchHelper.search(query, firstPost, posts)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        backgroundColor = ExtendedTheme.colors.windowBackground,
+        title = {
+            Text(
+                text = "帖内搜索 / 跳楼层",
+                color = ExtendedTheme.colors.text,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    placeholder = { Text("输入关键词或楼层号（如 15 或 #15）") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (query.isNotBlank() && hits.isEmpty()) {
+                    Text(
+                        text = "当前已加载楼层中未找到匹配内容",
+                        color = ExtendedTheme.colors.textSecondary,
+                        fontSize = 13.sp,
+                    )
+                } else if (hits.isNotEmpty()) {
+                    Text(
+                        text = "找到 ${hits.size} 条匹配（点击跳转）",
+                        color = ExtendedTheme.colors.textSecondary,
+                        fontSize = 12.sp,
+                    )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(hits, key = { "${it.floor}_${it.dataIndex}" }) { hit ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(ExtendedTheme.colors.chip)
+                                    .clickable { onJumpToHit(hit) }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = "${hit.floor}楼 · ${hit.authorName}",
+                                    color = ExtendedTheme.colors.text,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = hit.snippet,
+                                    color = ExtendedTheme.colors.textSecondary,
+                                    fontSize = 12.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("关闭", color = ExtendedTheme.colors.primary)
+            }
+        },
+    )
 }
