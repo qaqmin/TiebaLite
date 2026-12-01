@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.github.panpf.sketch.compose.AsyncImage
 import com.google.accompanist.placeholder.material.placeholder
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import com.huanchengfly.tieba.post.utils.applyTransparentSystemBars
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.activities.BaseActivity
 import com.huanchengfly.tieba.post.arch.collectIn
@@ -190,18 +190,11 @@ class EditProfileActivity : BaseActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             TiebaLiteTheme {
-                val systemUiController = rememberSystemUiController()
                 SideEffect {
-                    systemUiController.apply {
-                        setStatusBarColor(
-                            Color.Transparent,
-                            darkIcons = ThemeUtil.isStatusBarFontDark()
-                        )
-                        setNavigationBarColor(
-                            Color.Transparent,
-                            darkIcons = ThemeUtil.isNavigationBarFontDark()
-                        )
-                    }
+                    window.applyTransparentSystemBars(
+                        darkStatusIcons = ThemeUtil.isStatusBarFontDark(),
+                        darkNavIcons = ThemeUtil.isNavigationBarFontDark(),
+                    )
                 }
                 PageEditProfile(viewModel, onBackPressed = { onBackPressed() })
             }

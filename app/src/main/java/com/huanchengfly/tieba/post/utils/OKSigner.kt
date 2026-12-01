@@ -33,13 +33,7 @@ abstract class IOKSigner(
             .signFlow(signDataBean.forumId, signDataBean.forumName, signDataBean.tbs)
     }
 
-    fun getSignDelay(): Long {
-        return if (context.appPreferences.oksignSlowMode) {
-            ThreadLocalRandom.current().nextInt(3500, 8000).toLong()
-        } else {
-            2000
-        }
-    }
+    fun getSignDelay(): Long = OKSignerPolicy.computeDelayMs(context.appPreferences.oksignSlowMode)
 }
 
 /*
@@ -247,4 +241,39 @@ interface ProgressListener {
         errorCode: Int,
         errorMsg: String
     )
+}
+
+object OKSignerPolicy {
+    const val DEFAULT_DELAY_MS: Long = 2000L
+    const val SLOW_MODE_MIN_MS: Int = 3500
+    const val SLOW_MODE_MAX_MS: Int = 8000
+    const val MAX_FORUMS_LIMIT: Int = 3000
+
+    fun computeDelayMs(slowMode: Boolean, randomInt: (Int, Int) -> Int = { min, max ->
+        ThreadLocalRandom.current().nextInt(min, max)
+    }): Long {
+        return if (slowMode) {
+            randomInt(SLOW_MODE_MIN_MS, SLOW_MODE_MAX_MS).toLong()
+        } else {
+            DEFAULT_DELAY_MS
+        }
+    }
+
+    fun deduplicateForums(
+        rawForums: Iterable<Pair<String?, String?>>,
+        maxLimit: Int = MAX_FORUMS_LIMIT,
+    ): List<Pair<String, String>> {
+        val seenIds = LinkedHashSet<String>()
+        val result = ArrayList<Pair<String, String>>()
+        for ((id, name) in rawForums) {
+            val safeId = id?.trim().orEmpty()
+            val safeName = name?.trim().orEmpty()
+            if (safeId.isEmpty() || safeName.isEmpty()) continue
+            if (seenIds.add(safeId)) {
+                result.add(safeId to safeName)
+                if (result.size >= maxLimit) break
+            }
+        }
+        return result
+    }
 }

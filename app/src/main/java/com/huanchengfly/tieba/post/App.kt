@@ -10,6 +10,7 @@ import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.Looper
 import android.os.Process
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -47,8 +48,8 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.litepal.LitePal
-import kotlin.concurrent.thread
 
 
 @HiltAndroidApp
@@ -89,15 +90,21 @@ class App : Application(), SketchFactory {
         }
         LitePal.initialize(this)
         AccountUtil.init(this)
-        Config.init(this)
-        AppIconUtil.setIcon()
+        Config.initLight(this)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         ThemeUtils.init(ThemeDelegate)
         registerActivityLifecycleCallbacks(ClipBoardLinkDetector)
         registerActivityLifecycleCallbacks(OAIDGetter)
-        thread {
+        // 非首帧必需的 IO/Binder 初始化异步下沉，缩短冷启动首帧耗时 (TTID)
+        appScope.launch(Dispatchers.IO) {
+            runCatching { AppIconUtil.setIcon() }
+            Config.initHeavyAsync(this@App)
             BlockManager.init()
             EmoticonManager.init(this@App)
+        }
+        Looper.myQueue().addIdleHandler {
+            Config.initOaidOnIdle(this@App)
+            false
         }
     }
 
@@ -151,19 +158,44 @@ class App : Application(), SketchFactory {
     }
 
     object Config {
+        @Volatile
         var inited: Boolean = false
 
+        @Volatile
         var isOAIDSupported: Boolean = false
+        @Volatile
         var statusCode: Int = -200
+        @Volatile
         var oaid: String = ""
+        @Volatile
         var encodedOAID: String = ""
+        @Volatile
         var isTrackLimited: Boolean = false
+        @Volatile
         var userAgent: String? = null
+        @Volatile
         var appFirstInstallTime: Long = 0L
+        @Volatile
         var appLastUpdateTime: Long = 0L
 
-        fun init(context: Context) {
+        fun initLight(context: Context) {
             if (!inited) {
+                runCatching {
+                    appFirstInstallTime = context.packageInfo.firstInstallTime
+                    appLastUpdateTime = context.packageInfo.lastUpdateTime
+                }
+                inited = true
+            }
+        }
+
+        fun initHeavyAsync(context: Context) {
+            if (userAgent == null) {
+                userAgent = runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull()
+            }
+        }
+
+        fun initOaidOnIdle(context: Context) {
+            runCatching {
                 isOAIDSupported = DeviceID.supportedOAID(context)
                 if (isOAIDSupported) {
                     DeviceID.getOAID(context, OAIDGetter)
@@ -171,11 +203,13 @@ class App : Application(), SketchFactory {
                     statusCode = -200
                     isTrackLimited = false
                 }
-                userAgent = WebSettings.getDefaultUserAgent(context)
-                appFirstInstallTime = context.packageInfo.firstInstallTime
-                appLastUpdateTime = context.packageInfo.lastUpdateTime
-                inited = true
             }
+        }
+
+        fun init(context: Context) {
+            initLight(context)
+            initOaidOnIdle(context)
+            initHeavyAsync(context)
         }
     }
 
