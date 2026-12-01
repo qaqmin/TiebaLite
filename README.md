@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.70 — Regex & Per-Forum Block Rules, Batch Floor Image Save & Reply Exit Guard
+
+> ### 🛡️ Power-User Filtering, One-Tap Image Saving & Safer Drafting
+> Everyday quality-of-life upgrades across filtering, reading, and replying:
+> - **Regex & Per-Forum Block Rules**: `BlockManager` now supports regex patterns (`/word1|word2/i` with caching and safe invalid-regex fallback) and per-forum scopes (`@forum:keyword` or `@forum:/regex/i`) with zero DB migration and full `BackupManager` JSON backup compatibility.
+> - **Batch Save Floor Images**: Long-pressing any image post in `ThreadPage` now offers **Save All Images in Floor (N)**, extracting deduplicated highest-resolution URLs via `PostImageExtractor`.
+> - **Reply Exit Confirmation**: Pressing Back while editing a non-empty reply now prompts a confirmation dialog showing character count and auto-saved draft status to prevent accidental exits.
+
 ## 🆕 v4.0.69 — Faster Explore & Followed Feeds, Instant Tab Switching & Pull-to-Refresh Rotation
 
 > ### ⚡ Single-RTT Forum Aggregation, TTL Caching & Zero-Stall Mode Switching
