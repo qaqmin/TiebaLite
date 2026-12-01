@@ -88,6 +88,14 @@ TiebaLite는 **비공식** 바이두 티에바 Android 클라이언트입니다.
 
 > **⚠️ 고지:** 본 소프트웨어와 소스 코드는 학습·교류 목적으로만 사용 가능하며, 상업적 이용은 엄격히 금지됩니다. 바이두 회사와는 아무런 관련이 없습니다.
 
+## 🆕 v4.0.68 — 네이티브 Edge-to-Edge 전환, 콜드 스타트 단축 및 핵심 단위 테스트
+
+> ### ⚡ 지원 중단 라이브러리 제거 및 앱 시작 경로 경량화
+> Android 15/16 대응을 위한 구조 정리와 초기 구동 속도 개선:
+> - **`accompanist-systemuicontroller` 완전 제거**: `SystemBarsUtil.kt`를 도입해 5곳의 시스템 바 제어를 AndroidX 네이티브 `WindowCompat` / `WindowInsetsControllerCompat`로 전환했습니다.
+> - **콜드 스타트 초기화 분산**: `WebSettings.getDefaultUserAgent`, 아이콘 설정, 차단·이모티콘 초기화를 `App.appScope`(`Dispatchers.IO`)로 분리하고 OAID 조회를 `IdleHandler`로 지연했습니다.
+> - **핵심 단위 테스트 추가**: `OKSignerPolicyTest`와 `RoutesTest`를 추가해 원클릭 출석 정책과 라우트 인자 일관성을 검증합니다.
+
 ## 🆕 v4.0.67 — 게시글 내 검색·Markdown 내보내기 및 스크롤 최적화
 
 > ### 🔎 게시글 상세 화면 실용 도구 업그레이드

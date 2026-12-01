@@ -15,8 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
-import com.google.accompanist.systemuicontroller.SystemUiController
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import androidx.core.view.WindowInsetsControllerCompat
+import com.huanchengfly.tieba.post.utils.applyTransparentSystemBars
 import com.huanchengfly.tieba.post.activities.BaseActivity
 import com.huanchengfly.tieba.post.ui.common.theme.compose.TiebaLiteTheme
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowSizeClass
@@ -64,23 +64,16 @@ abstract class BaseComposeActivity : BaseActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             TiebaLiteTheme {
-                val systemUiController = rememberSystemUiController()
                 SideEffect {
-                    systemUiController.apply {
-                        setStatusBarColor(
-                            Color.Transparent,
-                            darkIcons = ThemeUtil.isStatusBarFontDark()
-                        )
-                        setNavigationBarColor(
-                            Color.Transparent,
-                            darkIcons = ThemeUtil.isNavigationBarFontDark(),
-                            navigationBarContrastEnforced = false
-                        )
-                    }
+                    window.applyTransparentSystemBars(
+                        darkStatusIcons = ThemeUtil.isStatusBarFontDark(),
+                        darkNavIcons = ThemeUtil.isNavigationBarFontDark(),
+                        enforceNavContrast = false,
+                    )
                 }
 
                 LaunchedEffect(key1 = "onCreateContent") {
-                    onCreateContent(systemUiController)
+                    onCreateContent(WindowCompat.getInsetsController(window, window.decorView))
                 }
 
                 LocalAccountProvider {
@@ -97,10 +90,10 @@ abstract class BaseComposeActivity : BaseActivity() {
     /**
      * 在创建内容前执行
      *
-     * @param systemUiController SystemUiController
+     * @param insetsController WindowInsetsControllerCompat
      */
     open fun onCreateContent(
-        systemUiController: SystemUiController
+        insetsController: WindowInsetsControllerCompat
     ) {}
 
     @Composable

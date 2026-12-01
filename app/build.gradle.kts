@@ -193,7 +193,6 @@ dependencies {
 
     implementation(accompanist.drawablepainter)
     implementation(accompanist.insets.ui)
-    implementation(accompanist.systemuicontroller)
     implementation(accompanist.placeholder.material)
     implementation(accompanist.navigation.material)
 

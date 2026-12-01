@@ -54,7 +54,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.github.panpf.sketch.compose.rememberAsyncImageState
 import com.github.panpf.sketch.request.LoadState
 import com.github.panpf.zoomimage.SketchZoomAsyncImage
-import com.google.accompanist.systemuicontroller.SystemUiController
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.arch.BaseComposeActivityWithParcelable
 import com.huanchengfly.tieba.post.models.PhotoViewData
@@ -330,11 +329,11 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
         }
     }
 
-    override fun onCreateContent(systemUiController: SystemUiController) {
+    override fun onCreateContent(insetsController: WindowInsetsControllerCompat) {
         // 瞬时隐藏（BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE）让系统栏走系统淡出过渡，避免显隐瞬间跳变
-        systemUiController.systemBarsBehavior =
+        insetsController.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        systemUiController.isSystemBarsVisible = false
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
     }
 
     override fun onPause() {

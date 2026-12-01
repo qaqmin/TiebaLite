@@ -192,9 +192,6 @@ libraries:
     accompanist-insets-ui:
       alias: accompanist-insets-ui
       version-ref: accompanist
-    accompanist-systemuicontroller:
-      alias: accompanist-systemuicontroller
-      version-ref: accompanist
     accompanist-placeholder-material:
       alias: accompanist-placeholder-material
       version-ref: accompanist

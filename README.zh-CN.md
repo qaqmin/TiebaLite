@@ -88,6 +88,14 @@
 
 > **⚠️ 声明：** 本软件及源码仅供学习交流使用，严禁用于商业用途。与百度公司无关。
 
+## 🆕 v4.0.68 — 原生边到边迁移、冷启动提速与核心单测补齐
+
+> ### ⚡ 移除废弃系统栏库，缩短冷启动主线程阻塞
+> 面向 Android 15/16 的架构清理与启动优化：
+> - **彻底移除 `accompanist-systemuicontroller`**：新增 `SystemBarsUtil.kt`，将全项目 5 处状态栏/导航栏控制统一迁移至原生 AndroidX `WindowCompat` / `WindowInsetsControllerCompat`。
+> - **冷启动初始化拆包提速**：将 `WebSettings.getDefaultUserAgent`、`AppIconUtil.setIcon`、屏蔽库与表情库初始化异步下沉至 `App.appScope`（`Dispatchers.IO`），OAID 探测延后至首帧空闲（`IdleHandler`）。
+> - **核心逻辑单测守护**：抽离 `OKSignerPolicy` 并新增 `OKSignerPolicyTest` 与 `RoutesTest`，校验一键签到策略与全量路由参数占位符一致性。
+
 ## 🆕 v4.0.67 — 帖内搜索跳楼、导出 Markdown 与看帖滑动优化
 
 > ### 🔎 帖子详情页效率升级，长帖归档更顺手
