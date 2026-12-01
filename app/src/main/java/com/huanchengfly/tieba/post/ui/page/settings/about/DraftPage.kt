@@ -60,8 +60,15 @@ fun DraftPage(
     val context = LocalContext.current
     var drafts by remember {
         mutableStateOf(
-            try { LitePal.order("createTime desc").find(Draft::class.java) }
-            catch (_: Exception) { emptyList() }
+            try {
+                val all = LitePal.order("createTime desc").find(Draft::class.java)
+                all.filter { it.content.isNullOrBlank() }
+                    .mapNotNull { it.hash }
+                    .forEach { h -> LitePal.deleteAll(Draft::class.java, "hash = ?", h) }
+                all.filterNot { it.content.isNullOrBlank() }
+            } catch (_: Exception) {
+                emptyList()
+            }
         )
     }
     var showClearAllDialog by remember { mutableStateOf(false) }
