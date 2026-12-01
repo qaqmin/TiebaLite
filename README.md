@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.72 — Reading Progress Resume, Configurable Image Cache Limit & Enhanced Draft Box
+
+> ### 🔖 Pick Up Where You Left Off, Control Disk Cache & Manage Drafts Cleanly
+> Everyday reading and storage ergonomics upgrade:
+> - **Thread Reading Progress Resume**: `ThreadReadingProgressStore` remembers your last read floor (>=3) for the most recent 120 threads and offers a one-tap `"Last read at floor N · Jump"` snackbar when reopening a thread.
+> - **Configurable Image Cache Limit**: Set Sketch disk cache cap (`100 MB / 256 MB / 512 MB / 1 GB`) in **More Settings**, split 70/30 between download and result `LruDiskCache`.
+> - **Enhanced Draft Box**: Added total count, **Clear All** with confirmation dialog, per-draft character counts, quick **Copy** button, and bottom gesture-bar padding.
+
 ## 🆕 v4.0.71 — Private Release Signing & Play Protect False-Positive Fix
 
 > ### 🔐 Dedicated Private Keystore & Minimal Permissions

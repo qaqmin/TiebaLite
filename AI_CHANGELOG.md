@@ -1,5 +1,16 @@
 # AI_CHANGELOG
 
+## v4.0.72
+
+### 🇨🇳 中文
+
+长帖阅读进度记忆、自定义图片缓存上限与草稿箱管理增强。
+
+- 新增：**长帖记住上次阅读位置** — `ThreadReadingProgressStore` 自动记忆最近 120 贴的阅读楼层（>=3 楼）；重新点进同一贴时底部弹出「上次看到第 N 楼 · 跳转」轻提示，一键跳回上次位置
+- 新增：**图片缓存上限控制** — `MoreSettingsPage` 新增「图片缓存上限」配置项（可选 `100 MB / 256 MB / 512 MB / 1 GB`），通过 `ImageCacheConfig` 按 70% 下载缓存 + 30% 结果缓存写入 Sketch `LruDiskCache`
+- 优化：**草稿箱可用性增强** — `DraftPage` 顶部新增草稿总数与「清空全部（二次确认）」操作，每条草稿卡片展示字数统计、所属贴吧名及「一键复制」按钮，并补齐底部导航栏手势区避让
+- 测试：新增 `ThreadReadingProgressTest` 与 `ImageCacheConfigTest` 单测，并在 Android 14 真机容器端到端实测通过
+
 ## v4.0.71
 
 ### 🇨🇳 中文

@@ -43,6 +43,17 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
 import com.huanchengfly.tieba.post.utils.BackupManager
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.AlertDialog
+import androidx.compose.material.RadioButton
+import androidx.compose.material.TextButton
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.ui.Alignment
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.utils.ImageCacheConfig
 import com.huanchengfly.tieba.post.utils.ImageCacheUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
 import androidx.navigation.NavHostController
@@ -117,6 +128,62 @@ fun MoreSettingsPage(
             }
         }
         var cacheSize by remember { mutableStateOf("0.0B") }
+        var maxCacheMb by remember { mutableStateOf(ImageCacheConfig.getMaxSizeMb(context)) }
+        var showCacheLimitDialog by remember { mutableStateOf(false) }
+        if (showCacheLimitDialog) {
+            AlertDialog(
+                onDismissRequest = { showCacheLimitDialog = false },
+                backgroundColor = ExtendedTheme.colors.windowBackground,
+                title = {
+                    Text(
+                        text = "图片缓存上限",
+                        color = ExtendedTheme.colors.text,
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                text = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        ImageCacheConfig.OPTIONS_MB.forEach { optionMb ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        maxCacheMb = optionMb
+                                        ImageCacheConfig.setMaxSizeMb(context, optionMb)
+                                        showCacheLimitDialog = false
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar("已设为 ${ImageCacheConfig.formatLabel(optionMb)}，重启应用生效")
+                                        }
+                                    }
+                                    .padding(vertical = 4.dp),
+                            ) {
+                                RadioButton(
+                                    selected = maxCacheMb == optionMb,
+                                    onClick = {
+                                        maxCacheMb = optionMb
+                                        ImageCacheConfig.setMaxSizeMb(context, optionMb)
+                                        showCacheLimitDialog = false
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar("已设为 ${ImageCacheConfig.formatLabel(optionMb)}，重启应用生效")
+                                        }
+                                    }
+                                )
+                                Text(
+                                    text = ImageCacheConfig.formatLabel(optionMb),
+                                    color = ExtendedTheme.colors.text,
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showCacheLimitDialog = false }) {
+                        Text("关闭", color = ExtendedTheme.colors.primary)
+                    }
+                },
+            )
+        }
         LaunchedEffect(Unit) {
             thread {
                 cacheSize = ImageCacheUtil.getCacheSize(context)
@@ -210,6 +277,23 @@ fun MoreSettingsPage(
                         }
                     },
                     summary = stringResource(id = R.string.tip_cache, cacheSize)
+                )
+            }
+            prefsItem {
+                TextPref(
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.Storage,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    enabled = true,
+                    title = "图片缓存上限",
+                    onClick = { showCacheLimitDialog = true },
+                    summary = "当前上限：${ImageCacheConfig.formatLabel(maxCacheMb)}（点击调整）"
                 )
             }
             prefsItem {

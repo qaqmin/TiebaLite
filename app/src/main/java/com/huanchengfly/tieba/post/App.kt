@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.toArgb
 import com.github.gzuliyujiang.oaid.DeviceID
 import com.github.panpf.sketch.Sketch
 import com.github.panpf.sketch.SketchFactory
+import com.github.panpf.sketch.cache.internal.LruDiskCache
+import com.huanchengfly.tieba.post.utils.ImageCacheConfig
 import com.github.panpf.sketch.decode.GifAnimatedDrawableDecoder
 import com.github.panpf.sketch.decode.GifMovieDrawableDecoder
 import com.github.panpf.sketch.decode.HeifAnimatedDrawableDecoder
@@ -779,6 +781,17 @@ class App : Application(), SketchFactory {
     }
 
     override fun createSketch(): Sketch = Sketch.Builder(this).apply {
+        val maxCacheMb = ImageCacheConfig.getMaxSizeMb(this@App)
+        downloadCache(
+            LruDiskCache.ForDownloadBuilder(this@App)
+                .maxSize(ImageCacheConfig.downloadCacheBytes(maxCacheMb))
+                .build()
+        )
+        resultCache(
+            LruDiskCache.ForResultBuilder(this@App)
+                .maxSize(ImageCacheConfig.resultCacheBytes(maxCacheMb))
+                .build()
+        )
         httpStack(OkHttpStack.Builder().apply {
             userAgent(System.getProperty("http.agent"))
         }.build())
