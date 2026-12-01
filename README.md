@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.65 — Revamped 关注 (Followed) Tab
+
+> ### 📡 Real Followed-Forums Stream + One-Tap Toggle to Followed Users
+> Rebuilt the **Explore → 关注** tab from the ground up so it finally works the way Tieba users expect:
+> - **Followed Forums Feed (Default)**: Aggregates the latest threads directly from your followed forums (sorted by forum level, rate-limited to 6 forums/batch with max 3 concurrent requests), filters out pinned rules, live streams, and blocked items, and merges them chronologically by last reply time with seamless pagination.
+> - **Followed Users Mode**: One-tap pill switcher at the top lets you flip back to the native followed-users activity stream (`followType = 1`) anytime, with a clear empty-state prompt when you follow zero users.
+> - **Stability & Tests**: Fixed a latent duplicate `LazyColumn` key bug in `ConcernPage`, resolved missing author avatars/names on aggregated cards, and added 4 unit tests in `ConcernFeedAggregatorTest`.
+
 ## 🆕 v4.0.64 — Core Diet, Baseline Profile & Hardening
 
 > ### ⚡ Leaner Core, AOT-Ready & Zero-Tracker Sharing
