@@ -274,17 +274,21 @@ internal fun ReplyPageContent(
                 Log.i("ReplyPage", "collect: $it")
                 if (!replySuccess) {
                     thread {
-                        val preview = it.take(100).replace("\n", " ").trim()
-                        AppLog.d("Reply", "saving draft: fId=$forumId tId=$threadId pId=${postId ?: 0}")
-                        Draft(
-                            hash = hash,
-                            content = it,
-                            threadId = threadId,
-                            forumId = forumId,
-                            forumName = forumName,
-                            postId = postId ?: 0L,
-                            contentPreview = preview,
-                        ).saveOrUpdate("hash = ?", hash)
+                        if (it.isBlank()) {
+                            LitePal.deleteAll(Draft::class.java, "hash = ?", hash)
+                        } else {
+                            val preview = it.take(100).replace("\n", " ").trim()
+                            AppLog.d("Reply", "saving draft: fId=$forumId tId=$threadId pId=${postId ?: 0}")
+                            Draft(
+                                hash = hash,
+                                content = it,
+                                threadId = threadId,
+                                forumId = forumId,
+                                forumName = forumName,
+                                postId = postId ?: 0L,
+                                contentPreview = preview,
+                            ).saveOrUpdate("hash = ?", hash)
+                        }
                     }
                 }
             }
