@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.68 — Native Edge-to-Edge Migration, Faster Cold Start & Core Unit Tests
+
+> ### ⚡ Zero Accompanist SystemUiController, Leaner Startup & Protocol Safeguards
+> Architecture cleanup and startup speedups for Android 15/16 readiness:
+> - **Removed `accompanist-systemuicontroller`**: Migrated all 5 call sites (`BaseComposeActivity`, `MainActivityV2`, `PhotoViewActivity`, `EditProfileActivity`, `FeedCard` video fullscreen) to native AndroidX `WindowCompat` / `WindowInsetsControllerCompat` via `SystemBarsUtil`.
+> - **Cold-Start Critical Path Trim**: Deferred `WebSettings.getDefaultUserAgent`, `AppIconUtil.setIcon`, `BlockManager`, and `EmoticonManager` onto `App.appScope` (`Dispatchers.IO`), and moved OAID probing to `Looper.IdleHandler`.
+> - **Core Unit Tests**: Extracted `OKSignerPolicy` and added `OKSignerPolicyTest` + `RoutesTest` to guard one-key sign-in policies and navigation route argument consistency.
+
 ## 🆕 v4.0.67 — In-Thread Search, Markdown Export & Thread Scroll Optimization
 
 > ### 🔎 Search Floors, Export Clean Markdown & Smoother Long-Thread Reading

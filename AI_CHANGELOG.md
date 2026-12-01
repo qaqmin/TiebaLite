@@ -1,5 +1,15 @@
 # AI_CHANGELOG
 
+## v4.0.68
+
+### 🇨🇳 中文
+
+彻底移除废弃系统栏依赖、优化冷启动首帧路径并补齐核心单测。
+
+- 架构：彻底移除已废弃的 `accompanist-systemuicontroller` 依赖，新增原生 AndroidX `WindowCompat` / `WindowInsetsControllerCompat` 扩展 `SystemBarsUtil.kt`，完成 `BaseComposeActivity`、`MainActivityV2`、`PhotoViewActivity`、`EditProfileActivity` 与 `FeedCard` 全屏播放器的边到边迁移
+- 性能：拆分 `App.kt` 冷启动初始化路径，将 `WebSettings.getDefaultUserAgent`、`AppIconUtil.setIcon`、`BlockManager` 与 `EmoticonManager` 异步下沉至 `App.appScope`（`Dispatchers.IO`），OAID 探测延后至首帧空闲（`IdleHandler`），减少主线程冷启动阻塞
+- 测试：抽离 `OKSignerPolicy` 并新增 `OKSignerPolicyTest` 与 `RoutesTest`，覆盖一键签到延时/去重策略及全量路由参数占位符一致性
+
 ## v4.0.67
 
 ### 🇨🇳 中文

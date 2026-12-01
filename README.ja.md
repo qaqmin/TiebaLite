@@ -88,6 +88,14 @@ TiebaLite は**非公式**の百度貼吧 Android クライアントです。Kot
 
 > **⚠️ 声明：** 本ソフトウェアおよびソースコードは学習・交流のみを目的とし、商業利用は厳禁です。百度社とは一切関係ありません。
 
+## 🆕 v4.0.68 — ネイティブ Edge-to-Edge 移行・コールドスタート高速化・コア単体テスト追加
+
+> ### ⚡ 非推奨ライブラリの撤去と起動クリティカルパスの最適化
+> Android 15/16 対応を見据えた設計整理と起動高速化を実施：
+> - **`accompanist-systemuicontroller` を完全削除**：`SystemBarsUtil.kt` を導入し、5 箇所のシステムバー制御を AndroidX 標準の `WindowCompat` / `WindowInsetsControllerCompat` へ移行。
+> - **コールドスタート初期化の非同期化**：`WebSettings.getDefaultUserAgent` やアイコン設定、各種マネージャ初期化を `App.appScope`（`Dispatchers.IO`）へ分離し、OAID 検出を `IdleHandler` へ遅延。
+> - **コア単体テスト拡充**：`OKSignerPolicyTest` と `RoutesTest` を追加し、自動サインイン制御と画面遷移ルート引数の整合性を検証。
+
 ## 🆕 v4.0.67 — スレ内検索・Markdown エクスポート・閲覧スクロール最適化
 
 > ### 🔎 スレッド詳細画面に実用ツールを追加
