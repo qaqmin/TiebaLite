@@ -30,11 +30,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.Surface
 import androidx.compose.material.SwipeableDefaults
 import androidx.compose.material.Text
-import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -65,14 +63,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
-import androidx.navigation.plusAssign
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.github.panpf.sketch.compose.AsyncImage
 import com.github.panpf.sketch.fetch.newFileUri
-import com.google.accompanist.navigation.material.BottomSheetNavigator
-import com.google.accompanist.navigation.material.ExperimentalMaterialNavigationApi
-import com.google.accompanist.navigation.material.ModalBottomSheetLayout
 import androidx.core.view.WindowInsetsControllerCompat
 import com.huanchengfly.tieba.post.BuildConfig
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
@@ -95,6 +89,7 @@ import com.huanchengfly.tieba.post.ui.page.forum.detail.ForumDetailPage
 import com.huanchengfly.tieba.post.ui.page.forum.rule.ForumRuleDetailPage
 import com.huanchengfly.tieba.post.ui.page.forum.searchpost.ForumSearchPostPage
 import com.huanchengfly.tieba.post.ui.page.history.HistoryPage
+import com.huanchengfly.tieba.post.ui.page.hottopic.detail.HotTopicDetailPage
 import com.huanchengfly.tieba.post.ui.page.hottopic.list.HotTopicListPage
 import com.huanchengfly.tieba.post.ui.page.login.LoginPage
 import com.huanchengfly.tieba.post.ui.page.main.MainPage
@@ -173,20 +168,6 @@ val LocalDevicePosture =
 val LocalNavController =
     staticCompositionLocalOf<NavHostController> { throw IllegalStateException("not allowed here!") }
 val LocalDestination = compositionLocalOf<androidx.navigation.NavDestination?> { null }
-
-@OptIn(ExperimentalMaterialApi::class, ExperimentalMaterialNavigationApi::class)
-@Composable
-fun rememberBottomSheetNavigator(
-    animationSpec: AnimationSpec<Float> = SwipeableDefaults.AnimationSpec,
-    skipHalfExpanded: Boolean = false
-): BottomSheetNavigator {
-    val sheetState = rememberModalBottomSheetState(
-        ModalBottomSheetValue.Hidden,
-        animationSpec = animationSpec,
-        skipHalfExpanded = skipHalfExpanded
-    )
-    return remember(sheetState) { BottomSheetNavigator(sheetState) }
-}
 
 @AndroidEntryPoint
 class MainActivityV2 : BaseComposeActivity() {
@@ -474,8 +455,7 @@ class MainActivityV2 : BaseComposeActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterialNavigationApi::class)
-    @Composable
+        @Composable
     override fun Content() {
         val okSignAlertDialogState = rememberDialogState()
         ClipBoardDetectDialog()
@@ -544,20 +524,10 @@ class MainActivityV2 : BaseComposeActivity() {
         TiebaLiteLocalProvider {
             TranslucentThemeBackground {
                 val navController = rememberNavController()
-                val navigator = TiebaNavHostDefaults.rememberBottomSheetNavigator()
-
-                navController.navigatorProvider += navigator
-
                 CompositionLocalProvider(
                     LocalNavController provides navController,
                     LocalNavigator provides navController,
                 ) {
-                    ModalBottomSheetLayout(
-                        bottomSheetNavigator = navigator,
-                        sheetShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
-                        sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
-                        scrimColor = Color.Black.copy(alpha = 0.32f),
-                    ) {
                         NavHost(
                             navController = navController,
                             startDestination = Routes.MAIN,
@@ -802,6 +772,23 @@ class MainActivityV2 : BaseComposeActivity() {
 
                             composable(Routes.LOGIN) { LoginPage(navigator = navController) }
                             composable(Routes.HOT_TOPIC_LIST) { HotTopicListPage(navigator = navController) }
+                            composable(
+                                route = Routes.HOT_TOPIC_DETAIL,
+                                arguments = listOf(
+                                    navArgument("topicName") { type = NavType.StringType },
+                                    navArgument("desc") { type = NavType.StringType; defaultValue = "" },
+                                    navArgument("discussNum") { type = NavType.LongType; defaultValue = 0L },
+                                    navArgument("image") { type = NavType.StringType; defaultValue = "" },
+                                ),
+                            ) { backStackEntry ->
+                                HotTopicDetailPage(
+                                    topicName = backStackEntry.arguments?.getString("topicName").orEmpty(),
+                                    topicDesc = backStackEntry.arguments?.getString("desc").orEmpty(),
+                                    discussNum = backStackEntry.arguments?.getLong("discussNum") ?: 0L,
+                                    topicImage = backStackEntry.arguments?.getString("image").orEmpty(),
+                                    navigator = navController,
+                                )
+                            }
                             composable(Routes.HOT_PAGE) { HotPage(navigator = navController) }
                             composable(Routes.MONET_TEST) { MonetTestPage() }
 
@@ -814,7 +801,6 @@ class MainActivityV2 : BaseComposeActivity() {
                             }
                         }
                     }
-                }
 
                 SideEffect {
                     myNavController = navController
@@ -875,11 +861,3 @@ class MainActivityV2 : BaseComposeActivity() {
     }
 }
 
-private object TiebaNavHostDefaults {
-    @OptIn(ExperimentalMaterialNavigationApi::class)
-    @Composable
-    fun rememberBottomSheetNavigator(): BottomSheetNavigator = rememberBottomSheetNavigator(
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        skipHalfExpanded = true
-    )
-}

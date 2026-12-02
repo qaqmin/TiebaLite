@@ -37,8 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.accompanist.insets.ui.Scaffold
+import androidx.compose.material.Scaffold
 import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.ui.page.Routes
 import com.huanchengfly.tieba.post.api.models.protos.topicList.NewTopicList
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
@@ -211,7 +212,7 @@ fun HotTopicListPage(
                                 .fillMaxWidth()
                                 .clickable {
                                     navigator.navigate(
-                                        "search?query=${Uri.encode(item.topic_name)}"
+                                        Routes.hotTopicDetail(item.topic_name, item.topic_desc, item.discuss_num, item.topic_image)
                                     )
                                 },
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -225,7 +226,7 @@ fun HotTopicListPage(
                                 .fillMaxWidth()
                                 .clickable {
                                     navigator.navigate(
-                                        "search?query=${Uri.encode(item.topic_name)}"
+                                        Routes.hotTopicDetail(item.topic_name, item.topic_desc, item.discuss_num, item.topic_image)
                                     )
                                 },
                             verticalAlignment = Alignment.CenterVertically,
