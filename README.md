@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.74 — Real-Time Hot Topic Ranking & Complete Accompanist Removal
+
+> ### 🔥 Live Hot Ranking & Zero Deprecated Accompanist Dependencies
+> Replaced frozen server rankings with live hot topics and completed the Accompanist migration:
+> - **Real-Time Hot Topic Main Ranking**: Replaced the server-frozen `hotThreadList` (stuck on 2025/2022 threads) with the live **Tieba Hot Topics** ranking (`topicList`), featuring real refresh timestamps, **All / Hot / New** filter chips, Top 3 hero cards, and compact ranked rows.
+> - **Zero Accompanist Dependencies**: Removed all 4 remaining deprecated Accompanist libraries (`insets-ui`, `placeholder-material`, `navigation-material`, `drawablepainter`) using lightweight native Compose replacements (`DrawablePainter.kt`, `Placeholder.kt`) and standard Material `Scaffold`, plus stripped dead `ModalBottomSheetLayout` wrapper code from `MainActivityV2`.
+> - **CI Timeout Guard**: Tightened GitHub Actions `build.yml` timeout from 180 to 35 minutes to prevent hung runners.
+
 ## 🆕 v4.0.73 — One-Key Sign-In Reliability, Android 12+ Auto-Sign Fix & Clipboard Link Parser
 
 > ### ✅ Reliable Daily Sign-In, Fixed Scheduled Alarms & Accurate Link Detection

@@ -191,10 +191,6 @@ dependencies {
     ksp(hilt.compiler)
     implementation(androidx.hilt.navigation.compose)
 
-    implementation(accompanist.drawablepainter)
-    implementation(accompanist.insets.ui)
-    implementation(accompanist.placeholder.material)
-    implementation(accompanist.navigation.material)
 
     implementation(sketch.core)
     implementation(sketch.compose)

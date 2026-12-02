@@ -31,7 +31,6 @@ repositories:
     url: https://verve.jfrog.io/artifactory/verve-gradle-release/
 
 versions:
-  accompanist: 0.36.0
   hilt: 2.51.1
   kotlin: 2.0.21
   ksp: 2.0.21-1.0.28
@@ -185,19 +184,6 @@ libraries:
     hilt-compiler:
       alias: androidx-hilt-compiler
       version: 1.1.0
-  com.google.accompanist:
-    accompanist-drawablepainter:
-      alias: accompanist-drawablepainter
-      version-ref: accompanist
-    accompanist-insets-ui:
-      alias: accompanist-insets-ui
-      version-ref: accompanist
-    accompanist-placeholder-material:
-      alias: accompanist-placeholder-material
-      version-ref: accompanist
-    accompanist-navigation-material:
-      alias: accompanist-navigation-material
-      version-ref: accompanist
   io.github.panpf.sketch3:
     sketch:
       alias: sketch-core
