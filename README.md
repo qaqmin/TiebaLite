@@ -88,7 +88,7 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
-## 🆕 v4.0.72 — Reading Progress Resume, Configurable Image Cache Limit & Enhanced Draft Box
+## 🆕 v4.0.73 — Reading Progress Resume, Configurable Image Cache Limit & Enhanced Draft Box
 
 > ### 🔖 Pick Up Where You Left Off, Control Disk Cache & Manage Drafts Cleanly
 > Everyday reading and storage ergonomics upgrade:
@@ -102,7 +102,7 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 > Resolved Google Play Protect `"App may be harmful"` false positives triggered by the shared public `tblite_debug.jks` certificate and legacy permissions:
 > - **Private Release Signing**: CI now signs official releases with a dedicated 50-year private keystore stored in GitHub Actions Secrets instead of the publicly leaked `tblite_debug.jks`.
 > - **Manifest Permission Cleanup**: Removed unused `READ_PHONE_STATE`, `ACCESS_FINE_LOCATION`, and `ACCESS_COARSE_LOCATION` permissions from `AndroidManifest.xml`.
-> - **⚠️ One-Time Clean Install Notice**: Because `v4.0.71` switches from the legacy public debug key to the new private key, **please export your blocklist/drafts in More Settings, uninstall `v4.0.70` or earlier once, and then install `v4.0.71`**. All future versions (`v4.0.72+`) will overwrite-install seamlessly.
+> - **⚠️ One-Time Clean Install Notice**: Because `v4.0.71` switches from the legacy public debug key to the new private key, **please export your blocklist/drafts in More Settings, uninstall `v4.0.70` or earlier once, and then install `v4.0.71`**. All future versions (`v4.0.73+`) will overwrite-install seamlessly.
 
 ## 🆕 v4.0.70 — Regex & Per-Forum Block Rules, Batch Floor Image Save & Reply Exit Guard
 

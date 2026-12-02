@@ -14,7 +14,18 @@ import androidx.compose.material.icons.outlined.OfflinePin
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.runtime.Composable
+import androidx.compose.material.AlertDialog
+import androidx.compose.material.TextButton
+import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.huanchengfly.tieba.post.utils.OKSignSummaryStore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +79,43 @@ fun OKSignSettingsPage(
         val context = LocalContext.current
         val dataStore = context.dataStore
         val snackbarHostState = LocalSnackbarHostState.current
+        val lastSummary = remember { OKSignSummaryStore.get(context) }
+        var showFailedDialog by remember { mutableStateOf(false) }
+        if (showFailedDialog && lastSummary != null) {
+            AlertDialog(
+                onDismissRequest = { showFailedDialog = false },
+                backgroundColor = ExtendedTheme.colors.windowBackground,
+                title = {
+                    Text(
+                        text = "最近一次签到明细",
+                        color = ExtendedTheme.colors.text,
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                text = {
+                    val detail = buildString {
+                        appendLine("总计：${lastSummary.total} 个贴吧")
+                        appendLine("本次新签：${lastSummary.newlySigned} 个")
+                        appendLine("今日已签：${lastSummary.alreadySigned} 个")
+                        if (lastSummary.retriedSuccess > 0) {
+                            appendLine("自动重试挽回：${lastSummary.retriedSuccess} 个")
+                        }
+                        appendLine("失败：${lastSummary.failedCount} 个")
+                        if (lastSummary.failedForums.isNotEmpty()) {
+                            appendLine()
+                            append("失败列表：")
+                            append(lastSummary.failedForums.joinToString("、"))
+                        }
+                    }
+                    Text(text = detail, color = ExtendedTheme.colors.textSecondary, fontSize = 13.sp)
+                },
+                confirmButton = {
+                    TextButton(onClick = { showFailedDialog = false }) {
+                        Text("关闭", color = ExtendedTheme.colors.primary)
+                    }
+                },
+            )
+        }
         PrefsScreen(
             dataStore = dataStore,
             dividerThickness = 0.dp,
@@ -75,6 +123,30 @@ fun OKSignSettingsPage(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
+            prefsItem {
+                val timeLabel = remember(lastSummary) {
+                    lastSummary?.finishedAt?.takeIf { it > 0L }?.let {
+                        SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(it))
+                    }
+                }
+                TextPref(
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.FactCheck,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    enabled = lastSummary != null,
+                    title = if (timeLabel != null) "最近签到汇总（$timeLabel）" else "最近签到汇总",
+                    summary = lastSummary?.formatBrief() ?: "暂无签到记录，运行一次一键签到后展示明细",
+                    onClick = {
+                        if (lastSummary != null) showFailedDialog = true
+                    },
+                )
+            }
             prefsItem {
                 SwitchPref(
                     leadingIcon = {

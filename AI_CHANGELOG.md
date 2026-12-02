@@ -1,5 +1,15 @@
 # AI_CHANGELOG
 
+## v4.0.73 (400073) — 2026-12-01
+- **一键签到可靠性与结果汇总**：
+  - `OKSigner` 瞬时失败（网络抖动/超时）自动退避 1.5s 重试 1 次；将已签到（错误码 `160002` 或提示“已经签/已签到”）与真正失败区分统计，避免误报失败。
+  - 新增跨进程安全的原子文件持久化 `OKSignSummaryStore`（`oksign_last_summary.json`），解决 `:oksign` 独立进程与主进程间 `SharedPreferences` 缓存不同步问题。
+  - `OKSignService` 完成通知展示“新签 / 已签 / 失败（含重试挽回与失败贴吧预览）”，`OKSignSettingsPage` 顶部新增「最近签到汇总」卡片与明细弹窗。
+- **分享链接清理与剪贴板解析修复**：
+  - 修复 `ClipBoardLinkDetector` 历史正则截断 `?kw=`、`?kz=` 等查询参数的缺陷，统一接入 `TiebaUrlCleaner.parseTiebaLink()`。
+  - 扩展支持 `tieba.baidu.com`、`tiebac.baidu.com`、`c.tieba.baidu.com`、`wapp.baidu.com`、`jump2.bdimg.com`，自动剥离追踪参数并在中英文标点前截断 URL。
+- **测试与验证**：`./gradlew :app:testDebugUnitTest` 全部 79 项单测通过；Android 14 真机容器实测 15 个真实贴吧两轮一键签到（新签 15 -> 复签已签 15/失败 0）与汇总弹窗跨进程同步，0 崩溃。
+
 ## v4.0.72
 
 ### 🇨🇳 中文

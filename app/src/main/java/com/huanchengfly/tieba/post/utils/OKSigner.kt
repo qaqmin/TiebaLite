@@ -3,7 +3,6 @@ package com.huanchengfly.tieba.post.utils
 import android.content.Context
 import android.util.Log
 import com.huanchengfly.tieba.post.api.TiebaApi
-import com.huanchengfly.tieba.post.api.models.MSignBean
 import com.huanchengfly.tieba.post.api.models.SignResultBean
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorCode
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
@@ -12,7 +11,8 @@ import com.huanchengfly.tieba.post.models.database.Account
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
 import java.util.concurrent.ThreadLocalRandom
@@ -36,50 +36,6 @@ abstract class IOKSigner(
     fun getSignDelay(): Long = OKSignerPolicy.computeDelayMs(context.appPreferences.oksignSlowMode)
 }
 
-/*
-class MultiAccountSigner(
-        context: Context
-) : IOKSigner(context) {
-    private val accounts: MutableList<Account> = mutableListOf()
-
-    override suspend fun start() {
-        accounts.clear()
-        accounts.addAll(AccountUtil.allAccounts)
-    }
-
-    interface ProgressListener {
-        fun onStart(
-                total: Int
-        )
-
-        fun onProgressStart(
-                signDataBean: SignDataBean,
-                current: Int,
-                total: Int
-        )
-
-        fun onProgressFinish(
-                signResultBean: SignResultBean,
-                current: Int,
-                total: Int
-        )
-
-        fun onFinish(
-                success: Boolean,
-                signedCount: Int,
-                total: Int
-        )
-
-        fun onFailure(
-                current: Int,
-                total: Int,
-                errorCode: Int,
-                errorMsg: String
-        )
-    }
-}
-*/
-
 class SingleAccountSigner(
     context: Context,
     private val account: Account
@@ -92,7 +48,6 @@ class SingleAccountSigner(
     private var position = 0
     private var successCount = 0
     private var totalCount = 0
-    private var mSignCount = 0
 
     var lastFailure: Throwable? = null
 
@@ -118,8 +73,7 @@ class SingleAccountSigner(
 
         // Collect ALL followed forums via paginated API
         val myUid = AccountUtil.getUid() ?: ""
-        val allForums = mutableListOf<Pair<String, String>>()
-        val seenIds = mutableSetOf<String>()
+        val rawForums = mutableListOf<Pair<String?, String?>>()
         var page = 1
         var hasMore = true
         val pageSize = 200
@@ -131,14 +85,10 @@ class SingleAccountSigner(
                 val body = response.body()
                 if (body != null) {
                     body.forumList?.forumList?.forEach { forum ->
-                        if (seenIds.add(forum.id ?: "")) {
-                            allForums.add((forum.id ?: "") to (forum.name ?: ""))
-                        }
+                        rawForums.add(forum.id to forum.name)
                     }
                     body.commonForumList?.forumList?.forEach { forum ->
-                        if (seenIds.add(forum.id ?: "")) {
-                            allForums.add((forum.id ?: "") to (forum.name ?: ""))
-                        }
+                        rawForums.add(forum.id to forum.name)
                     }
                     hasMore = body.hasMore == "1"
                 } else {
@@ -148,60 +98,123 @@ class SingleAccountSigner(
                 hasMore = false
             }
             page++
-            if (allForums.size >= pageSize * 15) hasMore = false // safety: max 3000
+            if (rawForums.size >= pageSize * 15) hasMore = false
         }
+
+        val allForums = OKSignerPolicy.deduplicateForums(rawForums)
         Log.i(TAG, "Collected ${allForums.size} forums for signing")
 
         if (allForums.isEmpty()) {
-            mProgressListener?.onFinish(false, 0, 0)
+            OKSignSummaryStore.save(
+                context,
+                OKSignSummary(
+                    total = 0,
+                    newlySigned = 0,
+                    alreadySigned = 0,
+                    retriedSuccess = 0,
+                    failedForums = emptyList(),
+                    finishedAt = System.currentTimeMillis(),
+                )
+            )
+            withContext(Dispatchers.Main) {
+                mProgressListener?.onFinish(false, 0, 0)
+            }
             return false
         }
 
-        // Build sign data
         allForums.forEach {
             signData.add(SignDataBean(it.second, it.first, userName, tbs, false))
         }
         totalCount = signData.size
         successCount = 0
+        var newlySignedCount = 0
+        var alreadySignedCount = 0
+        var retriedSuccessCount = 0
+        val failedForums = mutableListOf<String>()
+
         withContext(Dispatchers.Main) {
             mProgressListener?.onStart(totalCount)
         }
 
-        // Sign each forum — handle individual failures without stopping
-        signData.asFlow()
-            .onEach { data ->
-                position = signData.indexOf(data)
-                withContext(Dispatchers.Main) {
-                    mProgressListener?.onProgressStart(data, position, totalCount)
+        for ((idx, data) in signData.withIndex()) {
+            position = idx
+            withContext(Dispatchers.Main) {
+                mProgressListener?.onProgressStart(data, position, totalCount)
+            }
+
+            var attempt = 0
+            var signedBean: SignResultBean? = null
+            var finalError: Throwable? = null
+
+            while (attempt <= OKSignerPolicy.MAX_RETRY_PER_FORUM) {
+                try {
+                    signedBean = signFlow(data).first()
+                    finalError = null
+                    break
+                } catch (e: Throwable) {
+                    finalError = e
+                    val code = e.getErrorCode()
+                    val msg = e.getErrorMessage()
+                    if (OKSignerPolicy.isAlreadySignedError(code, msg)) {
+                        break
+                    }
+                    if (attempt < OKSignerPolicy.MAX_RETRY_PER_FORUM && OKSignerPolicy.isRetryableError(code, msg)) {
+                        attempt++
+                        Log.w(TAG, "Retry signing ${data.forumName} (attempt=$attempt, code=$code, msg=$msg)")
+                        delay(OKSignerPolicy.RETRY_DELAY_MS)
+                    } else {
+                        break
+                    }
                 }
             }
-            .flatMapConcat { data ->
-                signFlow(data)
-                    .catch { e ->
-                        lastFailure = e
-                        withContext(Dispatchers.Main) {
-                            mProgressListener?.onFailure(
-                                signData.indexOf(data), totalCount,
-                                e.getErrorCode(), e.getErrorMessage()
-                            )
-                        }
-                        delay(getSignDelay())
-                    }
-            }
-            .collect {
+
+            if (signedBean != null) {
                 result = true
                 successCount += 1
+                newlySignedCount += 1
+                if (attempt > 0) retriedSuccessCount += 1
                 withContext(Dispatchers.Main) {
-                    mProgressListener?.onProgressFinish(
-                        signData[position], it, position, totalCount
-                    )
+                    mProgressListener?.onProgressFinish(data, signedBean, position, totalCount)
                 }
+            } else if (finalError != null) {
+                val code = finalError.getErrorCode()
+                val msg = finalError.getErrorMessage()
+                if (OKSignerPolicy.isAlreadySignedError(code, msg)) {
+                    result = true
+                    successCount += 1
+                    alreadySignedCount += 1
+                    withContext(Dispatchers.Main) {
+                        mProgressListener?.onFailure(position, totalCount, code, "今日已签到")
+                    }
+                } else {
+                    lastFailure = finalError
+                    failedForums.add("${data.forumName}吧")
+                    withContext(Dispatchers.Main) {
+                        mProgressListener?.onFailure(position, totalCount, code, msg)
+                    }
+                }
+            }
+
+            if (idx < signData.lastIndex) {
                 delay(getSignDelay())
             }
+        }
+
+        OKSignSummaryStore.save(
+            context,
+            OKSignSummary(
+                total = totalCount,
+                newlySigned = newlySignedCount,
+                alreadySigned = alreadySignedCount,
+                retriedSuccess = retriedSuccessCount,
+                failedForums = failedForums,
+                finishedAt = System.currentTimeMillis(),
+            )
+        )
 
         withContext(Dispatchers.Main) {
             mProgressListener?.onFinish(
-                successCount == totalCount,
+                failedForums.isEmpty(),
                 successCount,
                 totalCount
             )
@@ -248,6 +261,30 @@ object OKSignerPolicy {
     const val SLOW_MODE_MIN_MS: Int = 3500
     const val SLOW_MODE_MAX_MS: Int = 8000
     const val MAX_FORUMS_LIMIT: Int = 3000
+    const val MAX_RETRY_PER_FORUM: Int = 1
+    const val RETRY_DELAY_MS: Long = 1500L
+    const val ERROR_CODE_ALREADY_SIGNED: Int = 160002
+
+    private val NON_RETRYABLE_CODES = setOf(
+        ERROR_CODE_ALREADY_SIGNED,
+        1,       // 未登录 / 登录失效
+        110001,  // 未登录
+        1990055, // 账号未登录
+    )
+
+    fun isAlreadySignedError(errorCode: Int, errorMsg: String?): Boolean {
+        if (errorCode == ERROR_CODE_ALREADY_SIGNED) return true
+        val msg = errorMsg.orEmpty()
+        return msg.contains("已经签") || msg.contains("已签到")
+    }
+
+    fun isRetryableError(errorCode: Int, errorMsg: String?): Boolean {
+        if (isAlreadySignedError(errorCode, errorMsg)) return false
+        if (errorCode in NON_RETRYABLE_CODES) return false
+        val msg = errorMsg.orEmpty()
+        if (msg.contains("登录") || msg.contains("封禁")) return false
+        return true
+    }
 
     fun computeDelayMs(slowMode: Boolean, randomInt: (Int, Int) -> Int = { min, max ->
         ThreadLocalRandom.current().nextInt(min, max)
