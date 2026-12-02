@@ -8,7 +8,8 @@
 - **分享链接清理与剪贴板解析修复**：
   - 修复 `ClipBoardLinkDetector` 历史正则截断 `?kw=`、`?kz=` 等查询参数的缺陷，统一接入 `TiebaUrlCleaner.parseTiebaLink()`。
   - 扩展支持 `tieba.baidu.com`、`tiebac.baidu.com`、`c.tieba.baidu.com`、`wapp.baidu.com`、`jump2.bdimg.com`，自动剥离追踪参数并在中英文标点前截断 URL。
-- **测试与验证**：`./gradlew :app:testDebugUnitTest` 全部 79 项单测通过；Android 14 真机容器实测 15 个真实贴吧两轮一键签到（新签 15 -> 复签已签 15/失败 0）与汇总弹窗跨进程同步，0 崩溃。
+- **定时签到（Android 12+）全面修复**：补充 `SCHEDULE_EXACT_ALARM` 权限并在未授权时自动降级 `setAndAllowWhileIdle()`（彻底解决 `SecurityException` 导致闹钟未注册的问题）；开关/改时间立即重排并显示下次预计签到时间与「闹钟与提醒权限」授权入口；`BootCompleteSignReceiver` 增加 `MY_PACKAGE_REPLACED` 与精确闹钟权限变更监听，覆盖更新后自动恢复定时任务。
+- **测试与验证**：`./gradlew :app:testDebugUnitTest` 全部 80 项单测通过；Android 14 真机容器实测 15 个真实贴吧两轮一键签到（新签 15 -> 复签已签 15/失败 0）与汇总弹窗跨进程同步，0 崩溃。
 
 ## v4.0.72
 

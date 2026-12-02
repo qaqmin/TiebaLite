@@ -62,4 +62,31 @@ class OKSignerPolicyTest {
         assertTrue(text.contains("重试挽回 1 个"))
         assertTrue(text.contains("测试吧"))
     }
+
+    @Test
+    fun `computeNextAutoSignTimeMillis rolls past time to next day and handles invalid input`() {
+        val baseCal = java.util.Calendar.getInstance().apply {
+            set(2026, java.util.Calendar.DECEMBER, 2, 10, 0, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val now = baseCal.timeInMillis
+
+        // 15:30 is later today
+        val laterToday = TiebaUtil.computeNextAutoSignTimeMillis("15:30", now)
+        val c1 = java.util.Calendar.getInstance().apply { timeInMillis = laterToday }
+        org.junit.Assert.assertEquals(2, c1.get(java.util.Calendar.DAY_OF_MONTH))
+        org.junit.Assert.assertEquals(15, c1.get(java.util.Calendar.HOUR_OF_DAY))
+        org.junit.Assert.assertEquals(30, c1.get(java.util.Calendar.MINUTE))
+
+        // 09:00 already passed -> rolls to Dec 3 09:00
+        val tomorrow = TiebaUtil.computeNextAutoSignTimeMillis("09:00", now)
+        val c2 = java.util.Calendar.getInstance().apply { timeInMillis = tomorrow }
+        org.junit.Assert.assertEquals(3, c2.get(java.util.Calendar.DAY_OF_MONTH))
+        org.junit.Assert.assertEquals(9, c2.get(java.util.Calendar.HOUR_OF_DAY))
+        org.junit.Assert.assertEquals(0, c2.get(java.util.Calendar.MINUTE))
+
+        // Malformed input falls back to 09:00 next day
+        val fallback = TiebaUtil.computeNextAutoSignTimeMillis("invalid", now)
+        org.junit.Assert.assertEquals(tomorrow, fallback)
+    }
 }
