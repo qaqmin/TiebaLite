@@ -19,6 +19,7 @@ import com.huanchengfly.tieba.post.models.SignDataBean
 import com.huanchengfly.tieba.post.pendingIntentFlagImmutable
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 import com.huanchengfly.tieba.post.utils.AccountUtil
+import com.huanchengfly.tieba.post.utils.OKSignSummaryStore
 import com.huanchengfly.tieba.post.utils.ProgressListener
 import com.huanchengfly.tieba.post.utils.SingleAccountSigner
 import com.huanchengfly.tieba.post.utils.extension.addFlag
@@ -209,12 +210,14 @@ class OKSignService : IntentService(TAG), CoroutineScope, ProgressListener {
     }
 
     override fun onFinish(success: Boolean, signedCount: Int, total: Int) {
+        val summaryText = OKSignSummaryStore.get(this)
+            ?.takeIf { total > 0 }
+            ?.formatBrief()
+            ?: if (total > 0) getString(R.string.text_oksign_done, signedCount)
+            else getString(R.string.text_oksign_no_signable)
         updateNotification(
             getString(R.string.title_oksign_finish),
-            if (total > 0) getString(
-                R.string.text_oksign_done,
-                signedCount
-            ) else getString(R.string.text_oksign_no_signable),
+            summaryText,
             packageManager.getLaunchIntentForPackage(packageName)?.apply {
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
