@@ -1,9 +1,9 @@
 # AI_CHANGELOG
 
-## v4.0.74 (400074) — 2026-12-03
+## v4.0.76 (400076) — 2026-12-03
 - **热榜主榜单重构（实时贴吧热议榜）**：
   - 弃用百度服务端已停更冻死的 `hotThreadList` 热帖总榜/旧分区榜，直接接入实时 `/c/f/recommend/topicList?cmd=309289`。
-  - 新增「全部 / 热门 / 新上榜」实时计数筛选标签、真实刷新时间戳，前 3 名展示宽幅封面大卡与 `TOP 1/2/3` 角标，第 4 名起展示紧凑排行卡片，点击直达话题讨论。
+  - 新增「全部 / 热门 / 新上榜」实时计数筛选标签、真实刷新时间戳，前 3 名展示宽幅封面大卡与 `TOP 1/2/3` 角标，第 4 名起展示紧凑排行卡片，新增原生「话题讨论」详情页（`HotTopicDetailPage`，含话题摘要、热度与最热相关/最新发布切换，点击帖子直达看帖页），并修复 `SearchPage` 带关键词进入时默认停在搜吧 Tab 的问题。
 - **彻底清零 Accompanist 废弃依赖**：
   - 移除全部剩余 4 个已废弃的 Accompanist 库（`accompanist-insets-ui`、`accompanist-placeholder-material`、`accompanist-navigation-material`、`accompanist-drawablepainter`）。
   - 新增轻量原生 Compose 实现 `DrawablePainter.kt` 与 `Placeholder.kt`，移除 `MainActivityV2` 中未使用的 `ModalBottomSheetLayout` / `BottomSheetNavigator` 冗余包装，并统一使用标准 Material `Scaffold`。
