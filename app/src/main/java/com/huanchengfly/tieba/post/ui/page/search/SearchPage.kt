@@ -231,7 +231,7 @@ fun SearchPage(
             )
         }
     }
-    val pagerState = rememberPagerState { pages.size }
+    val pagerState = rememberPagerState(initialPage = if (initialQuery.isNotBlank()) 1 else 0) { pages.size }
     MyScaffold(
         topBar = {
             TopAppBarContainer(

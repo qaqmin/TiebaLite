@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page
 
+import android.net.Uri
+
 /**
  * 应用路由常量 — 替换 compose-destinations 自动生成的路由
  */
@@ -44,6 +46,14 @@ object Routes {
     const val WEBVIEW = "webview/{initialUrl}"
     const val LOGIN = "login"
     const val HOT_TOPIC_LIST = "hot_topic_list"
+    const val HOT_TOPIC_DETAIL = "hot_topic_detail/{topicName}?desc={desc}&discussNum={discussNum}&image={image}"
+
+    fun hotTopicDetail(
+        topicName: String,
+        desc: String = "",
+        discussNum: Long = 0L,
+        image: String = "",
+    ): String = "hot_topic_detail/${Uri.encode(topicName)}?desc=${Uri.encode(desc)}&discussNum=$discussNum&image=${Uri.encode(image)}"
     const val HOT_PAGE = "hot"
     const val MONET_TEST = "monet_test"
     const val COPY_DIALOG = "copy_dialog/{text}"  // Dialog

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.ui.page.Routes
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -233,7 +234,7 @@ fun HotPage(
                     key = { "HotTopic_${it.rank}_${it.topic.topic_id}" },
                 ) { entry ->
                     val onOpenTopic = {
-                        navigator.navigate("search?query=${Uri.encode(entry.topic.topic_name)}")
+                        navigator.navigate(Routes.hotTopicDetail(entry.topic.topic_name, entry.topic.topic_desc, entry.topic.discuss_num, entry.topic.topic_image))
                     }
                     Container {
                         if (selectedFilter == HotTopicFilter.ALL && entry.rank <= 3 && entry.topic.topic_image.isNotBlank()) {

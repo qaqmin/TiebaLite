@@ -89,6 +89,7 @@ import com.huanchengfly.tieba.post.ui.page.forum.detail.ForumDetailPage
 import com.huanchengfly.tieba.post.ui.page.forum.rule.ForumRuleDetailPage
 import com.huanchengfly.tieba.post.ui.page.forum.searchpost.ForumSearchPostPage
 import com.huanchengfly.tieba.post.ui.page.history.HistoryPage
+import com.huanchengfly.tieba.post.ui.page.hottopic.detail.HotTopicDetailPage
 import com.huanchengfly.tieba.post.ui.page.hottopic.list.HotTopicListPage
 import com.huanchengfly.tieba.post.ui.page.login.LoginPage
 import com.huanchengfly.tieba.post.ui.page.main.MainPage
@@ -771,6 +772,23 @@ class MainActivityV2 : BaseComposeActivity() {
 
                             composable(Routes.LOGIN) { LoginPage(navigator = navController) }
                             composable(Routes.HOT_TOPIC_LIST) { HotTopicListPage(navigator = navController) }
+                            composable(
+                                route = Routes.HOT_TOPIC_DETAIL,
+                                arguments = listOf(
+                                    navArgument("topicName") { type = NavType.StringType },
+                                    navArgument("desc") { type = NavType.StringType; defaultValue = "" },
+                                    navArgument("discussNum") { type = NavType.LongType; defaultValue = 0L },
+                                    navArgument("image") { type = NavType.StringType; defaultValue = "" },
+                                ),
+                            ) { backStackEntry ->
+                                HotTopicDetailPage(
+                                    topicName = backStackEntry.arguments?.getString("topicName").orEmpty(),
+                                    topicDesc = backStackEntry.arguments?.getString("desc").orEmpty(),
+                                    discussNum = backStackEntry.arguments?.getLong("discussNum") ?: 0L,
+                                    topicImage = backStackEntry.arguments?.getString("image").orEmpty(),
+                                    navigator = navController,
+                                )
+                            }
                             composable(Routes.HOT_PAGE) { HotPage(navigator = navController) }
                             composable(Routes.MONET_TEST) { MonetTestPage() }
 
