@@ -88,7 +88,15 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
-## 🆕 v4.0.73 — Reading Progress Resume, Configurable Image Cache Limit & Enhanced Draft Box
+## 🆕 v4.0.73 — One-Key Sign-In Reliability, Android 12+ Auto-Sign Fix & Clipboard Link Parser
+
+> ### ✅ Reliable Daily Sign-In, Fixed Scheduled Alarms & Accurate Link Detection
+> Focused on sign-in reliability and sharing ergonomics:
+> - **One-Key Sign-In Retry & Cross-Process Summary**: Automatically retries transient network/timeout failures once (1.5s backoff), classifies already-signed forums (`160002`) separately from failures, persists the latest run atomically across the `:oksign` process via `OKSignSummaryStore`, and displays a **"Recent Sign-In Summary"** card + detail dialog in **One-Key Sign-In Settings** and completion notifications.
+> - **Android 12+ Auto-Sign Alarm Fix**: Declared `SCHEDULE_EXACT_ALARM`, added automatic fallback to permissionless `setAndAllowWhileIdle()` when exact alarm permission is not granted (eliminating silent `SecurityException` failures), rescheduled immediately on toggle/time changes with visible next-run status and a one-tap permission entry, and added `MY_PACKAGE_REPLACED` / exact-alarm permission receivers to restore alarms after updates.
+> - **Share Link Cleaner & Clipboard Detector Fix**: Fixed `ClipBoardLinkDetector` regex truncation of `?kw=` / `?kz=` query params by routing through `TiebaUrlCleaner.parseTiebaLink()`, expanded host support (`tieba.baidu.com`, `tiebac.baidu.com`, `c.tieba.baidu.com`, `wapp.baidu.com`, `jump2.bdimg.com`), and trimmed trailing Chinese/English punctuation cleanly.
+
+## 🆕 v4.0.72 — Reading Progress Resume, Configurable Image Cache Limit & Enhanced Draft Box
 
 > ### 🔖 Pick Up Where You Left Off, Control Disk Cache & Manage Drafts Cleanly
 > Everyday reading and storage ergonomics upgrade:
