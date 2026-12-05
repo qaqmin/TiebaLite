@@ -44,6 +44,8 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "com.huanchengfly.tieba.post"
+        buildConfigField("String", "AUTHOR", "\"qaqmin\"")
+        buildConfigField("String", "REPO_URL", "\"https://github.com/qaqmin/TiebaLite\"")
         minSdk = 21
         //noinspection OldTargetApi
         targetSdk = 36

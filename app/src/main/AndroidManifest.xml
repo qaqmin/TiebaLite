@@ -288,5 +288,12 @@
                 android:name="com.huanchengfly.tieba.post.components.WindowInitializer"
                 android:value="androidx.startup" />
         </provider>
+        <meta-data
+            android:name="com.huanchengfly.tieba.post.author"
+            android:value="qaqmin" />
+        <meta-data
+            android:name="com.huanchengfly.tieba.post.repository"
+            android:value="https://github.com/qaqmin/TiebaLite" />
+
     </application>
 </manifest>
