@@ -159,6 +159,16 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
 
     var liftUpBottomBar by DataStoreDelegates.boolean(defaultValue = true)
 
+    var bottomBarInsetsMode by DataStoreDelegates.string(
+        key = "bottom_bar_insets_mode",
+        defaultValue = "follow_system"
+    )
+
+    var bottomBarCustomHeight by DataStoreDelegates.float(
+        key = "bottom_bar_custom_height",
+        defaultValue = 16f
+    )
+
     var listItemsBackgroundIntermixed by DataStoreDelegates.boolean(defaultValue = true)
 
     var listSingle by DataStoreDelegates.boolean(defaultValue = false)

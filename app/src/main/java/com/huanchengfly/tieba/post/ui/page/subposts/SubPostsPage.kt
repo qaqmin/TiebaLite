@@ -367,15 +367,10 @@ internal fun SubPostsContent(
                             }
                         }
 
-                        Box(
+                        Spacer(
                             modifier = Modifier
-                                .requiredHeightIn(min = if (LocalContext.current.appPreferences.liftUpBottomBar) 16.dp else 0.dp)
-                        ) {
-                            Spacer(
-                                modifier = Modifier
-                                    .bottomBarInsetsPadding()
-                            )
-                        }
+                                .bottomBarInsetsPadding()
+                        )
                     }
                 }
             }

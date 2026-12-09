@@ -492,6 +492,11 @@
     <string name="title_hide_media">收起贴子列表的图片和视频</string>
     <string name="title_lift_up_bottom_bar">全面屏优化</string>
     <string name="summary_lift_up_bottom_bar">略微抬起贴子页面底栏以方便点按</string>
+    <string name="title_bottom_bar_insets_mode">底栏底部留白</string>
+    <string name="bottom_bar_mode_follow_system">跟随系统导航栏（默认）</string>
+    <string name="bottom_bar_mode_lift_up">全面屏防误触抬高</string>
+    <string name="bottom_bar_mode_custom">自定义高度</string>
+    <string name="title_bottom_bar_custom_height">底栏自定义高度 (dp)</string>
     <string name="button_open">打开</string>
     <string name="btn_hide">隐藏</string>
     <string name="desc_search_sug">搜索联想：%s</string>

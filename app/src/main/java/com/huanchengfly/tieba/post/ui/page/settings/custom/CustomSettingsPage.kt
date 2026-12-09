@@ -3,6 +3,7 @@ package com.huanchengfly.tieba.post.ui.page.settings.custom
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.ExperimentalMaterialApi
@@ -38,9 +39,11 @@ import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.activities.AppFontSizeActivity
 import com.huanchengfly.tieba.post.dataStore
 import com.huanchengfly.tieba.post.goToActivity
+import com.huanchengfly.tieba.post.collectPreferenceAsState
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
 import com.huanchengfly.tieba.post.ui.common.prefs.PrefsScreen
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.ListPref
+import com.huanchengfly.tieba.post.ui.common.prefs.widgets.SliderPref
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.SwitchPref
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TextPref
 import com.huanchengfly.tieba.post.ui.page.settings.LeadingIcon
@@ -49,6 +52,12 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
+import com.huanchengfly.tieba.post.ui.utils.BottomBarInsetsMode
+import com.huanchengfly.tieba.post.ui.utils.DEFAULT_CUSTOM_BOTTOM_BAR_DP
+import com.huanchengfly.tieba.post.ui.utils.KEY_BOTTOM_BAR_CUSTOM_HEIGHT
+import com.huanchengfly.tieba.post.ui.utils.KEY_BOTTOM_BAR_INSETS_MODE
+import com.huanchengfly.tieba.post.ui.utils.MAX_CUSTOM_BOTTOM_BAR_DP
+import com.huanchengfly.tieba.post.ui.utils.MIN_CUSTOM_BOTTOM_BAR_DP
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.LauncherIcons
 import com.huanchengfly.tieba.post.utils.ThemeUtil
@@ -77,11 +86,16 @@ fun CustomSettingsPage(
             )
         },
     ) { paddingValues ->
+        val bottomBarInsetsMode by context.dataStore.collectPreferenceAsState(
+            key = stringPreferencesKey(KEY_BOTTOM_BAR_INSETS_MODE),
+            defaultValue = BottomBarInsetsMode.FOLLOW_SYSTEM.value,
+        )
         PrefsScreen(
             dataStore = context.dataStore,
             dividerThickness = 0.dp,
             modifier = Modifier
                 .padding(paddingValues)
+                .navigationBarsPadding()
                 .fillMaxSize(),
         ) {
             prefsItem {
@@ -324,10 +338,11 @@ fun CustomSettingsPage(
                 }
             }
             prefsItem {
-                SwitchPref(
-                    key = "liftUpBottomBar",
-                    title = stringResource(id = R.string.title_lift_up_bottom_bar),
-                    defaultChecked = true,
+                ListPref(
+                    key = KEY_BOTTOM_BAR_INSETS_MODE,
+                    title = stringResource(id = R.string.title_bottom_bar_insets_mode),
+                    defaultValue = BottomBarInsetsMode.FOLLOW_SYSTEM.value,
+                    useSelectedAsSummary = true,
                     leadingIcon = {
                         LeadingIcon {
                             AvatarIcon(
@@ -337,8 +352,33 @@ fun CustomSettingsPage(
                             )
                         }
                     },
-                    summary = stringResource(id = R.string.summary_lift_up_bottom_bar),
+                    entries = mapOf(
+                        BottomBarInsetsMode.FOLLOW_SYSTEM.value to stringResource(id = R.string.bottom_bar_mode_follow_system),
+                        BottomBarInsetsMode.LIFT_UP.value to stringResource(id = R.string.bottom_bar_mode_lift_up),
+                        BottomBarInsetsMode.CUSTOM.value to stringResource(id = R.string.bottom_bar_mode_custom),
+                    ),
                 )
+            }
+            if (bottomBarInsetsMode == BottomBarInsetsMode.CUSTOM.value) {
+                prefsItem {
+                    SliderPref(
+                        key = KEY_BOTTOM_BAR_CUSTOM_HEIGHT,
+                        title = stringResource(id = R.string.title_bottom_bar_custom_height),
+                        defaultValue = DEFAULT_CUSTOM_BOTTOM_BAR_DP,
+                        valueRange = MIN_CUSTOM_BOTTOM_BAR_DP..MAX_CUSTOM_BOTTOM_BAR_DP,
+                        steps = 47,
+                        showValue = true,
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.Upcoming,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                    )
+                }
             }
         }
     }
