@@ -1,5 +1,15 @@
 # AI_CHANGELOG
 
+## v4.0.77 (400077) — 2026-12-09
+- **底栏底部留白可配置与自定义高度（修复 #15）**：
+  - 统一主页底栏（`NavigationComponents.kt`）、帖子页底栏（`ThreadPage.kt`）与楼中楼页底栏（`SubPostsPage.kt`）的底部安全区计算（`BottomBarInsets.kt`），修改后通过 DataStore 响应式即时生效，无需重启应用。
+  - 在「设置 → 个性化」将原「全面屏优化」升级为「**底栏底部留白**」三模式选项：
+    - **跟随系统导航栏（默认）**：仅按 `WindowInsets.navigationBars` 留白，隐藏手势条时紧贴底部（`0dp`），三键导航/显示手势条时正常避让；
+    - **全面屏防误触抬高**：保留 `navigationBars ∪ safeGestures` 与 `28dp` 兜底，兼容 ColorOS 16 等防手势热区穿透需求；
+    - **自定义高度**：支持通过「底栏自定义高度 (dp)」滑块在 `0dp ~ 48dp`（步进 `1dp`）范围内自由调节。
+  - 顺手修复「设置 → 个性化」列表底部未加 `navigationBarsPadding()` 导致三键导航下最底端设置项被遮挡的问题。
+- **测试与验证**：新增 `BottomBarInsetsTest.kt`（6 组单测覆盖全部 3 种模式及边界裁剪），全量单测通过；Android 14 容器及实机正式签名包实测验收通过。
+
 ## v4.0.76 (400076) — 2026-12-03
 - **热榜主榜单重构（实时贴吧热议榜）**：
   - 弃用百度服务端已停更冻死的 `hotThreadList` 热帖总榜/旧分区榜，直接接入实时 `/c/f/recommend/topicList?cmd=309289`。

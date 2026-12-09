@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.77 — Configurable Bottom Bar Insets & Custom Height (Fixes #15)
+
+> ### 📐 No More Excess Bottom Bar Padding — Follow System, Anti-Mistouch Lift, or Custom Height
+> Refined bottom navigation bar inset handling across the entire app:
+> - **Three Bottom Bar Inset Modes**: Upgraded **Settings → Personalization → Bottom Bar Insets** with **Follow System Navigation Bar (Default)** (flush to bottom when the gesture pill is hidden, accurate clearance for 3-button / visible gesture bars), **Full-Screen Anti-Mistouch Lift** (`navigationBars ∪ safeGestures` with `28dp` fallback), and **Custom Height** — applied reactively across the main bar, thread bar, and sub-post bar with no restart needed.
+> - **Custom Height Slider (0–48dp)**: Fine-tune bottom bar clearance in `1dp` increments to match any gesture setup.
+> - **Settings Bottom Padding Fix**: Added `navigationBarsPadding()` to `CustomSettingsPage` so bottom items are never covered by 3-button navigation bars.
+
 ## 🆕 v4.0.76 — Real-Time Hot Topic Ranking & Complete Accompanist Removal
 
 > ### 🔥 Live Hot Ranking & Zero Deprecated Accompanist Dependencies
