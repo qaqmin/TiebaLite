@@ -88,6 +88,14 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.78 — Restored Viewing Other Users' Reply History (Fixes #16)
+
+> ### 💬 View Public Reply History Directly From Any User Profile
+> Adapted the `/c/u/feed/userpost` reply protocol to bypass Baidu's server-side version gate (`>= 9.0.0.0` unconditionally forced `hide_post=1` for other users' replies):
+> - **Restored the "Replies" Tab on Other Profiles**: Tap any user's avatar to browse their public reply history with full pagination and direct jump-to-floor support.
+> - **Respects Real Privacy Settings**: Uses legacy client version `7.2.0.0` without `stoken` exclusively for other users' replies; users who genuinely hide their activity still show the standard hidden-activity notice.
+> - **Zero Impact on Threads & Self Replies**: All thread lists and your own reply history continue using the V12 protocol unchanged.
+
 ## 🆕 v4.0.77 — Configurable Bottom Bar Insets & Custom Height (Fixes #15)
 
 > ### 📐 No More Excess Bottom Bar Padding — Follow System, Anti-Mistouch Lift, or Custom Height

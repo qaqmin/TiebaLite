@@ -1,5 +1,12 @@
 # AI_CHANGELOG
 
+## v4.0.78 (400078) — 2026-12-15
+- **恢复查看他人历史回复（修复 #16）**：
+  - 百度服务端对 `/c/u/feed/userpost`（`cmd=303002`，`is_thread=0`）按 `_client_version` 做了版本拦截：`>= 9.0.0.0` 查询他人回复一律返回 `hide_post=1`，而旧版 `7.2.0.0` 且不携带 `stoken` 时可按用户真实隐私设置返回历史回贴。
+  - 新增 `ClientVersion.TIEBA_V7 ("7.2.0.0")`、`buildCommonRequest(TIEBA_V7)` 与 `OFFICIAL_PROTOBUF_TIEBA_V7_API`，在 `MixedTiebaApiImpl.userPostFlow` 中仅对「查询他人回复（`!isThread && !isSelf`）」启用 `7.2.0.0` 且不传 `stoken`；主题贴及本人历史回复继续保持 `V12 + stoken` 链路不变。
+  - 放开 `UserProfilePage.kt` 中「回复」标签页的 `.takeIf { isSelf }` 限制，访问他人主页即可查看未隐藏动态用户的历史回复（主动隐藏动态的用户仍正常提示「该用户已隐藏动态」）。
+- **测试与验证**：在 Android 14 容器内跨多贴吧、多位用户完成真机实测，覆盖历史回复加载、上拉分页翻页、标签页切换、点击回复跳转原帖楼层及本人主页回归，全程 0 崩溃。
+
 ## v4.0.77 (400077) — 2026-12-09
 - **底栏底部留白可配置与自定义高度（修复 #15）**：
   - 统一主页底栏（`NavigationComponents.kt`）、帖子页底栏（`ThreadPage.kt`）与楼中楼页底栏（`SubPostsPage.kt`）的底部安全区计算（`BottomBarInsets.kt`），修改后通过 DataStore 响应式即时生效，无需重启应用。
