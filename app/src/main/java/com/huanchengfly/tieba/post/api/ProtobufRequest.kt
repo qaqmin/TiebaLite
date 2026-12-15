@@ -76,6 +76,32 @@ fun buildCommonRequest(
     stoken: String? = null,
     tbs: String? = null,
 ): CommonRequest = when (clientVersion) {
+    ClientVersion.TIEBA_V7 -> {
+        CommonRequest(
+            BDUSS = bduss ?: AccountUtil.getBduss(),
+            _client_id = ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
+            _client_type = 2,
+            _client_version = clientVersion.version,
+            _os_version = "${Build.VERSION.SDK_INT}",
+            _phone_imei = MobileInfoUtil.getIMEI(context),
+            _timestamp = System.currentTimeMillis(),
+            brand = Build.BRAND,
+            c3_aid = UIDUtil.getAid(),
+            cuid = CuidUtils.getNewCuid(),
+            cuid_galaxy2 = CuidUtils.getNewCuid(),
+            cuid_gid = "",
+            from = "1024324o",
+            is_teenager = 0,
+            lego_lib_version = "3.0.0",
+            model = Build.MODEL,
+            net_type = 1,
+            oaid = OAID().toJson(),
+            pversion = "1.0.3",
+            sample_id = ClientUtils.sampleId,
+            stoken = stoken,
+        )
+    }
+
     ClientVersion.TIEBA_V11 -> {
         CommonRequest(
             BDUSS = bduss ?: AccountUtil.getBduss(),

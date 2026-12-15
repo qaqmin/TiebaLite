@@ -223,6 +223,34 @@ object RetrofitTiebaApi {
         )
     }
 
+    val OFFICIAL_PROTOBUF_TIEBA_V7_API: OfficialProtobufTiebaApi by lazy {
+        createProtobufApi<OfficialProtobufTiebaApi>(
+            "https://tiebac.baidu.com/",
+            CommonHeaderInterceptor(
+                Header.CHARSET to { "UTF-8" },
+                Header.CLIENT_TYPE to { "2" },
+                Header.CLIENT_USER_TOKEN to { AccountUtil.getUid() },
+                Header.COOKIE to { "CUID=${CuidUtils.getNewCuid()};ka=open;TBBRAND=${Build.MODEL};" },
+                Header.CUID to { CuidUtils.getNewCuid() },
+                Header.CUID_GALAXY2 to { CuidUtils.getNewCuid() },
+                Header.CUID_GID to { "" },
+                Header.CUID_GALAXY3 to { UIDUtil.getAid() },
+                Header.USER_AGENT to { "bdtb for Android ${ClientVersion.TIEBA_V7.version}" },
+                Header.X_BD_DATA_TYPE to { "protobuf" },
+            ),
+            defaultCommonParamInterceptor - Param.OS_VERSION + CommonParamInterceptor(
+                Param.CUID to { CuidUtils.getNewCuid() },
+                Param.CUID_GALAXY2 to { CuidUtils.getNewCuid() },
+                Param.CUID_GID to { "" },
+                Param.FROM to { "tieba" },
+                Param.CLIENT_VERSION to { ClientVersion.TIEBA_V7.version },
+                Param.CUID_GALAXY3 to { UIDUtil.getAid() },
+                Param.OAID to { OAID().toJson() },
+            ),
+            stParamInterceptor,
+        )
+    }
+
     val OFFICIAL_PROTOBUF_TIEBA_API: OfficialProtobufTiebaApi by lazy {
         createProtobufApi<OfficialProtobufTiebaApi>(
             "https://tiebac.baidu.com/",

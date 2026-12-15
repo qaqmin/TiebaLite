@@ -1408,7 +1408,15 @@ object MixedTiebaApiImpl : ITiebaApi {
     }
 
     override fun userPostFlow(uid: Long, page: Int, isThread: Boolean): Flow<UserPostResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.userPostFlow(
+        val isSelf = AccountUtil.getUid()?.toLongOrNull() == uid
+        val useLegacyReply = !isThread && !isSelf
+        val clientVersion = if (useLegacyReply) ClientVersion.TIEBA_V7 else ClientVersion.TIEBA_V12
+        val api = if (useLegacyReply) {
+            RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V7_API
+        } else {
+            RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API
+        }
+        return api.userPostFlow(
             buildProtobufRequestBody(
                 UserPostRequest(
                     UserPostRequestData(
@@ -1417,7 +1425,10 @@ object MixedTiebaApiImpl : ITiebaApi {
                         is_thread = if (isThread) 1 else 0,
                         need_content = 1,
                         pn = page,
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
+                        common = buildCommonRequest(
+                            clientVersion = clientVersion,
+                            stoken = if (useLegacyReply) "" else null
+                        ),
                         scr_w = getScreenWidth(),
                         scr_h = getScreenHeight(),
                         scr_dip = App.ScreenInfo.DENSITY.toDouble(),
@@ -1426,8 +1437,8 @@ object MixedTiebaApiImpl : ITiebaApi {
                         subtype = 0.takeUnless { isThread },
                     )
                 ),
-                clientVersion = ClientVersion.TIEBA_V12,
-                needSToken = true
+                clientVersion = clientVersion,
+                needSToken = !useLegacyReply
             )
         )
     }
