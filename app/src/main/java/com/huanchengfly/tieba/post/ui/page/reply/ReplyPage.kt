@@ -811,19 +811,26 @@ fun ReplyPage(
     tbs: String? = null,
     viewModel: ReplyViewModel = pageViewModel(),
 ) {
-    ReplyPageContent(
-        viewModel = viewModel,
-        onBack = { navigator.popBackStack() },
-        forumId = forumId,
-        forumName = forumName,
-        threadId = threadId,
-        postId = postId,
-        subPostId = subPostId,
-        replyUserId = replyUserId,
-        replyUserName = replyUserName,
-        replyUserPortrait = replyUserPortrait,
-        tbs = tbs
-    )
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = ExtendedTheme.colors.windowBackground,
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            ReplyPageContent(
+                viewModel = viewModel,
+                onBack = { navigator.popBackStack() },
+                forumId = forumId,
+                forumName = forumName,
+                threadId = threadId,
+                postId = postId,
+                subPostId = subPostId,
+                replyUserId = replyUserId,
+                replyUserName = replyUserName,
+                replyUserPortrait = replyUserPortrait,
+                tbs = tbs
+            )
+        }
+    }
 }
 
 @Composable
