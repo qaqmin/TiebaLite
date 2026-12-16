@@ -53,6 +53,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Container
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCardPlaceholder
+import com.huanchengfly.tieba.post.ui.widgets.compose.ForumInfoChip
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
@@ -383,6 +384,17 @@ fun UserPostItem(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.body2,
                 )
+
+                val forumName = item.get { forum_name }
+                if (forumName.isNotBlank()) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        ForumInfoChip(
+                            imageUriProvider = { null },
+                            nameProvider = { forumName },
+                            onClick = { onClickForum(forumName) }
+                        )
+                    }
+                }
             },
             modifier = modifier,
             contentPadding = PaddingValues(0.dp),
