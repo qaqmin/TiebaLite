@@ -1,5 +1,11 @@
 # AI_CHANGELOG
 
+## v4.0.80 (400080) — 2026-12-16
+- **修复回帖页面下方出现大面积黑块（修复 #17）**：
+  - `Routes.REPLY` 迁移为标准 `NavHost` 页面后，`ReplyPage` 外层缺少全屏主题背景容器，导致输入区下方未绘制区域直接透出底层纯黑窗口背景（在部分机型/系统如 ColorOS 上尤为明显）。
+  - 为 `ReplyPage` 外层补充 `Surface(Modifier.fillMaxSize(), color = ExtendedTheme.colors.windowBackground)` 与 `Box(Modifier.fillMaxSize())`，日间/夜间主题下均正常铺满背景色，同时保持输入区、软键盘、表情与图片面板的原有布局与高度适配。
+- **测试与验证**：Android 14 容器真机实测并目视验收回帖页默认态（软键盘弹出）与表情面板展开态截图，底部无黑块且全程 0 崩溃。
+
 ## v4.0.79 (400079) — 2026-12-16
 - **历史回复卡片展示所属贴吧标签（完善 #16）**：
   - 在 `UserPostPage.kt` 的回复卡片（`UserPostItem`）原帖标题下方复用 `ForumInfoChip`，直接展示该条发言所属的「`xx吧`」标签，与「贴子」标签页视觉风格保持一致。

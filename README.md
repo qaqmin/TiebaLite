@@ -88,6 +88,12 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.80 — Fixed Large Black Area on Reply Screen (Fixes #17)
+
+> ### 🎨 Full-Screen Themed Background for the Reply Composer
+> - **Fixed Black Area Below Reply Composer**: Wrapped `ReplyPage` in a full-screen `Surface` using `ExtendedTheme.colors.windowBackground`, eliminating the large unpainted black region below the reply bar on devices such as OPPO Find X9s Pro (ColorOS).
+> - **Preserved IME & Panel Layout**: Keeps the top-anchored composer layout intact while switching smoothly between the soft keyboard, emoticon panel, and image picker.
+
 ## 🆕 v4.0.79 — Forum Chips on User Reply History Cards (Follow-up to #16)
 
 > ### 🏷️ See Which Forum Each Reply Belongs To at a Glance
