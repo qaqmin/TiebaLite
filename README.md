@@ -88,6 +88,12 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.79 — Forum Chips on User Reply History Cards (Follow-up to #16)
+
+> ### 🏷️ See Which Forum Each Reply Belongs To at a Glance
+> - **Forum Name Chip on Reply Cards**: Added the native `ForumInfoChip` below the original thread title in user profile reply lists, matching the style of the Threads tab so you no longer need to open a thread just to see which forum it was posted in.
+> - **Tap to Open Forum**: Tapping the forum chip navigates directly to that forum.
+
 ## 🆕 v4.0.78 — Restored Viewing Other Users' Reply History (Fixes #16)
 
 > ### 💬 View Public Reply History Directly From Any User Profile
