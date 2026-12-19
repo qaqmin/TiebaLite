@@ -115,7 +115,7 @@ class ForumSearchPostViewModel @Inject constructor() :
                     ForumSearchPostPartialChange.Refresh.Success(
                         keyword = keyword,
                         data = postList,
-                        hasMore = it.data.hasMore == 1,
+                        hasMore = it.data.hasMore == 1 || postList.size >= 10,
                         sortType = sortType,
                         filterType = filterType,
                     )
@@ -141,7 +141,7 @@ class ForumSearchPostViewModel @Inject constructor() :
                     ForumSearchPostPartialChange.LoadMore.Success(
                         keyword = keyword,
                         data = postList,
-                        hasMore = it.data.hasMore == 1,
+                        hasMore = it.data.hasMore == 1 || postList.size >= 10,
                         page = page + 1,
                         sortType = sortType,
                         filterType = filterType,
@@ -282,14 +282,18 @@ sealed interface ForumSearchPostPartialChange : PartialChange<ForumSearchPostUiS
                     error = null,
                 )
 
-                is Success -> oldState.copy(
-                    isRefreshing = false,
-                    isLoadingMore = false,
-                    error = null,
-                    currentPage = page,
-                    hasMore = hasMore,
-                    data = (oldState.data + data).toImmutableList(),
-                )
+                is Success -> {
+                    val existingKeys = oldState.data.mapTo(HashSet()) { "${it.tid}_${it.pid}_${it.cid}" }
+                    val newItems = data.filter { existingKeys.add("${it.tid}_${it.pid}_${it.cid}") }
+                    oldState.copy(
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        error = null,
+                        currentPage = page,
+                        hasMore = hasMore && newItems.isNotEmpty(),
+                        data = (oldState.data + newItems).toImmutableList(),
+                    )
+                }
 
                 is Failure -> oldState.copy(
                     isRefreshing = false,
@@ -359,13 +363,14 @@ data class ForumSearchPostUiState(
     val hasMore: Boolean = true,
     val keyword: String = "",
     val data: ImmutableList<SearchThreadBean.ThreadInfoBean> = persistentListOf(),
-    val sortType: Int = ForumSearchPostSortType.NEWEST,
+    val sortType: Int = ForumSearchPostSortType.COMPREHENSIVE,
     val filterType: Int = ForumSearchPostFilterType.ALL,
 ) : UiState
 
 object ForumSearchPostSortType {
     const val NEWEST = 1
     const val RELATIVE = 2
+    const val COMPREHENSIVE = 6
 }
 
 object ForumSearchPostFilterType {

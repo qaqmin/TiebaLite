@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AI Iteration: Added network security config for SDK 35 compatibility -->
+<!-- AI Iteration: Fixed network security config for SDK 35 compatibility -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
-    <!-- Allow cleartext for local development and Baidu Tieba HTTP endpoints -->
+    <!-- Allow cleartext only for valid Baidu Tieba legacy image/HTTP domains -->
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">10.0.0.0/8</domain>
-        <domain includeSubdomains="true">172.16.0.0/12</domain>
-        <domain includeSubdomains="true">192.168.0.0/16</domain>
         <domain includeSubdomains="true">localhost</domain>
-        <domain includeSubdomains="false">c.tieba.baidu.com</domain>
         <domain includeSubdomains="true">baidu.com</domain>
         <domain includeSubdomains="true">bdstatic.com</domain>
     </domain-config>

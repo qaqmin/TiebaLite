@@ -88,6 +88,13 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.81 — Improved In-Forum Search & Fixed Login Cleartext Error (Fixes #18)
+
+> ### 🔍 Full Paginated In-Forum Search Results & HTTPS Upgrade for Login APIs
+> - **Default to Comprehensive Sort (`st=6`)**: Added Comprehensive Sort as the default for in-forum search while keeping Relevance and Time-Descending options, avoiding Baidu's server-side truncation on time-sorted queries.
+> - **Pagination Fallback & Hint Card**: Added `hasMore` fault tolerance with deduplication, plus a one-tap "Switch to Comprehensive Sort" footer card when time-sorted search returns truncated results.
+> - **Fixed Login `CLEARTEXT` Policy Error (#18)**: Upgraded `NEW_TIEBA_API`, `MINI_TIEBA_API`, and `OFFICIAL_TIEBA_API` from `http://c.tieba.baidu.com/` to HTTPS and removed invalid CIDR `<domain>` entries from `network_security_config.xml`.
+
 ## 🆕 v4.0.80 — Fixed Large Black Area on Reply Screen (Fixes #17)
 
 > ### 🎨 Full-Screen Themed Background for the Reply Composer

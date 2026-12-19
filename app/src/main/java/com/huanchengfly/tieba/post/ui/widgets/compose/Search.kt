@@ -161,6 +161,7 @@ fun SearchThreadList(
     onMainPostClick: (SearchThreadBean.MainPost) -> Unit = {},
     hideForum: Boolean = false,
     searchKeyword: String? = null,
+    footer: LazyListScope.() -> Unit = {},
     header: LazyListScope.() -> Unit = {},
 ) {
     MyLazyColumn(
@@ -183,6 +184,7 @@ fun SearchThreadList(
                 searchKeyword = searchKeyword
             )
         }
+        footer()
     }
 }
 

@@ -1,5 +1,15 @@
 # AI_CHANGELOG
 
+## v4.0.81 (400081) — 2026-12-19
+- **优化吧内搜索结果数量与翻页体验**：
+  - 针对百度服务端对吧内搜索「时间倒序（`st=1`）」的严格截断（常仅返回 1～2 条结果），新增「综合排序（`st=6`）」并设为默认排序，下拉菜单保留「综合排序 / 相关性排序 / 时间倒序」三档切换。
+  - 参考开源社区做法为吧内搜索补充 `hasMore` 翻页容错（`has_more == 1 || postList.size >= 10`）与翻页去重机制，避免被服务端错误的 `has_more=0` 提前截断，同时在无新增数据时自动终止加载。
+  - 当手动切至「时间倒序」且仅返回少量结果（1～4 条）并触底时，在列表底部展示轻量提示卡片，支持一键切换「综合排序」。
+- **修复登录失败报错 `CLEARTEXT communication to c.tieba.baidu.com not permitted`（修复 #18）**：
+  - 将 `RetrofitTiebaApi` 中 `NEW_TIEBA_API`、`MINI_TIEBA_API`、`OFFICIAL_TIEBA_API`（含登录接口）的基址统一由 `http://c.tieba.baidu.com/` 升级为 `https://c.tieba.baidu.com/`。
+  - 清理 `network_security_config.xml` 中不符合 Android 规范的 CIDR 写法（`10.0.0.0/8` 等），避免在严格系统上导致网络安全策略解析异常。
+- **测试与验证**：云机 Android 14 容器覆盖安装实测吧内搜索默认综合排序、三档排序切换、翻页加载及接口 HTTPS 通信，全程 0 崩溃、0 `CLEARTEXT` 报错。
+
 ## v4.0.80 (400080) — 2026-12-16
 - **修复回帖页面下方出现大面积黑块（修复 #17）**：
   - `Routes.REPLY` 迁移为标准 `NavHost` 页面后，`ReplyPage` 外层缺少全屏主题背景容器，导致输入区下方未绘制区域直接透出底层纯黑窗口背景（在部分机型/系统如 ColorOS 上尤为明显）。

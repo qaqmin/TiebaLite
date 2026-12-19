@@ -225,7 +225,7 @@ fun ForumSearchPostPage(
     )
     val currentSortType by viewModel.uiState.collectPartialAsState(
         prop1 = ForumSearchPostUiState::sortType,
-        initial = ForumSearchPostSortType.NEWEST
+        initial = ForumSearchPostSortType.COMPREHENSIVE
     )
     val currentFilterType by viewModel.uiState.collectPartialAsState(
         prop1 = ForumSearchPostUiState::filterType,
@@ -282,9 +282,10 @@ fun ForumSearchPostPage(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val sortTypeMapping = remember {
-        mapOf(
-            ForumSearchPostSortType.NEWEST to context.getString(R.string.title_search_post_sort_by_time),
+        linkedMapOf(
+            ForumSearchPostSortType.COMPREHENSIVE to context.getString(R.string.title_search_post_sort_by_comprehensive),
             ForumSearchPostSortType.RELATIVE to context.getString(R.string.title_search_post_sort_by_relevant),
+            ForumSearchPostSortType.NEWEST to context.getString(R.string.title_search_post_sort_by_time),
         )
     }
     val filterTypeMapping = remember {
@@ -423,6 +424,51 @@ fun ForumSearchPostPage(
                                     },
                                     hideForum = true,
                                     searchKeyword = currentKeyword,
+                                    footer = {
+                                        if (currentSortType == ForumSearchPostSortType.NEWEST && !hasMore && !isRefreshing && !isLoadingMore && data.size in 1..4) {
+                                            item(key = "TimeSortLimitedHint") {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(ExtendedTheme.colors.chip)
+                                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(id = R.string.tip_search_post_time_sort_limited),
+                                                        color = ExtendedTheme.colors.textSecondary,
+                                                        fontSize = 13.sp,
+                                                    )
+                                                    Button(
+                                                        onClick = {
+                                                            viewModel.send(
+                                                                ForumSearchPostUiIntent.Refresh(
+                                                                    currentKeyword,
+                                                                    forumName,
+                                                                    forumId,
+                                                                    ForumSearchPostSortType.COMPREHENSIVE,
+                                                                    currentFilterType,
+                                                                )
+                                                            )
+                                                        },
+                                                        colors = ButtonDefaults.textButtonColors(
+                                                            backgroundColor = ExtendedTheme.colors.primary,
+                                                            contentColor = ExtendedTheme.colors.onAccent,
+                                                        ),
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(id = R.string.button_switch_to_comprehensive_sort),
+                                                            fontSize = 13.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
                                 ) {
                                     stickyHeader(key = "Sort&Filter") {
                                         Row(
