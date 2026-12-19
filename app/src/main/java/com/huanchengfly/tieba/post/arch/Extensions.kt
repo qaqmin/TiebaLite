@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -51,11 +52,13 @@ inline fun <reified T : UiState, A> Flow<T>.collectPartialAsState(
     prop1: KProperty1<T, A>,
     initial: A,
 ): State<A> {
+    val initialValue = remember(this, prop1) {
+        if (this is StateFlow<T>) prop1.get(value) else initial
+    }
     return produceState(
-        initialValue = initial,
+        initialValue = initialValue,
         key1 = this,
         key2 = prop1,
-        key3 = initial
     ) {
         this@collectPartialAsState
             .map {

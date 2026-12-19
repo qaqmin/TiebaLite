@@ -88,6 +88,12 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.82 — Fixed Concern Feed Resetting to Top After Viewing a Thread (Fixes #19)
+
+> ### 📍 Pixel-Exact Scroll Position Preservation on Concern Feed & Lists
+> - **Fixed Scroll Reset on Back Navigation (#19)**: Updated `collectPartialAsState` to synchronously initialize from `StateFlow.value`, eliminating the 1-frame empty-list flash that clamped `LazyListState` back to index 0 when returning from a thread.
+> - **Independent Scroll States per Mode**: Maintained separate `LazyListState` instances for "Followed Forums" and "Followed Users" on `ConcernPage`.
+
 ## 🆕 v4.0.81 — Improved In-Forum Search & Fixed Login Cleartext Error (Fixes #18)
 
 > ### 🔍 Full Paginated In-Forum Search Results & HTTPS Upgrade for Login APIs

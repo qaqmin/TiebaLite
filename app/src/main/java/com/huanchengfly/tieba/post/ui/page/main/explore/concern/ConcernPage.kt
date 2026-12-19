@@ -105,7 +105,9 @@ fun ConcernPage(
         viewModel.send(ConcernUiIntent.Refresh(mode, manualRefresh = true, refreshRound = forumRefreshRound))
     }
 
-    val lazyListState = rememberLazyListState()
+    val forumsListState = rememberLazyListState()
+    val usersListState = rememberLazyListState()
+    val lazyListState = if (mode == ConcernMode.FORUMS) forumsListState else usersListState
     BindScrollPauseImageLoad(lazyListState)
     viewModel.bindScrollToTopEvent(lazyListState = lazyListState)
 
