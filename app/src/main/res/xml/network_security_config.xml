@@ -7,5 +7,8 @@
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">baidu.com</domain>
         <domain includeSubdomains="true">bdstatic.com</domain>
+        <domain includeSubdomains="true">bdimg.com</domain>
+        <domain includeSubdomains="true">bcebos.com</domain>
+        <domain includeSubdomains="true">baidustatic.com</domain>
     </domain-config>
 </network-security-config>

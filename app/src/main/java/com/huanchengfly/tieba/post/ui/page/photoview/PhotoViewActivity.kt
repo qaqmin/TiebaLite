@@ -7,7 +7,10 @@ import android.view.MotionEvent
 import androidx.activity.viewModels
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +25,7 @@ import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
+import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -29,6 +33,8 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.BrokenImage
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +42,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,33 +76,122 @@ import kotlin.math.roundToInt
 @Composable
 private fun ViewPhoto(
     imageUri: String,
+    fallbackUri: String? = null,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onTap: (offset: Offset) -> Unit = {},
 ) {
+    val candidateUris = remember(imageUri, fallbackUri) {
+        buildList {
+            if (imageUri.isNotBlank()) add(imageUri)
+            if (!fallbackUri.isNullOrBlank() && fallbackUri != imageUri) add(fallbackUri)
+            if (imageUri.startsWith("https://", ignoreCase = true)) {
+                val httpFallback = "http://" + imageUri.substring(8)
+                if (httpFallback != imageUri && httpFallback != fallbackUri) add(httpFallback)
+            }
+        }.distinct()
+    }
+    var candidateIndex by remember(candidateUris) { mutableIntStateOf(0) }
+    var retryCount by remember(candidateUris) { mutableIntStateOf(0) }
+    val activeUri = candidateUris.getOrNull(candidateIndex).orEmpty()
+
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val state = rememberAsyncImageState()
-        val progress by remember {
-            derivedStateOf {
-                (state.progress?.completedLength?.toFloat() ?: 0f) / (state.progress?.totalLength
-                    ?: 1)
+        key(activeUri, retryCount) {
+            val state = rememberAsyncImageState()
+            val progress by remember {
+                derivedStateOf {
+                    val total = state.progress?.totalLength ?: 0L
+                    if (total > 0L) {
+                        ((state.progress?.completedLength ?: 0L).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+                }
+            }
+            val showProgress by remember {
+                derivedStateOf {
+                    state.loadState is LoadState.Started
+                }
+            }
+            val loadError by remember {
+                derivedStateOf {
+                    state.loadState is LoadState.Error
+                }
+            }
+
+            LaunchedEffect(loadError, candidateIndex, candidateUris) {
+                if (loadError && candidateIndex + 1 < candidateUris.size) {
+                    candidateIndex += 1
+                }
+            }
+
+            if (activeUri.isNotBlank()) {
+                SketchZoomAsyncImage(
+                    imageUri = activeUri,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    onTap = onTap,
+                    imageState = state,
+                )
+            }
+
+            if (loadError && candidateIndex + 1 >= candidateUris.size) {
+                Column(
+                    modifier = Modifier
+                        .clickable {
+                            candidateIndex = 0
+                            retryCount += 1
+                        }
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BrokenImage,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        text = "图片加载失败",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 14.sp
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            candidateIndex = 0
+                            retryCount += 1
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(text = "点击重试", color = Color.White)
+                    }
+                }
+            } else if (showProgress) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        progress = progress,
+                        color = ExtendedTheme.colors.accent,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        text = "${(progress * 100).roundToInt()}%",
+                        color = ExtendedTheme.colors.accent,
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
-        val showProgress by remember {
-            derivedStateOf {
-                state.loadState is LoadState.Started
-            }
-        }
-        SketchZoomAsyncImage(
-            imageUri = imageUri,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            onTap = onTap,
-            imageState = state,
-        )
         if (selected) {
             Box(
                 modifier = Modifier
@@ -107,23 +204,6 @@ private fun ViewPhoto(
                     contentDescription = "已选择",
                     tint = ExtendedTheme.colors.accent,
                     modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-        if (showProgress) {
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    progress = progress,
-                    color = ExtendedTheme.colors.accent,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(48.dp)
-                )
-                Text(
-                    text = "${(progress * 100).roundToInt()}%",
-                    color = ExtendedTheme.colors.accent,
-                    fontSize = 12.sp
                 )
             }
         }
@@ -195,6 +275,7 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
                         val item = items[it]
                         ViewPhoto(
                             imageUri = item.originUrl,
+                            fallbackUri = item.url,
                             modifier = Modifier.fillMaxSize(),
                             selected = selectMode && selectedSet.containsKey(it),
                             onTap = {

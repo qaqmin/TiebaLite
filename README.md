@@ -88,6 +88,12 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.83 — Fixed Black Screen When Zooming Images in PhotoView (Fixes #20)
+
+- **Automatic HTTPS Upgrade for Tieba Image Viewer**: Automatically upgrades `http://` original/medium image URLs returned by the `picPage` API (`tiebapic.baidu.com`, `imgsrc/imgsa/hiphotos/gsp*.baidu.com`, `*.bdstatic.com`, `*.bcebos.com`, `*.baidustatic.com`) to `https://`, preventing strict cleartext network policies from blocking full-screen images into a black screen.
+- **Instant Render & Multi-Level Fallback**: `PhotoViewActivity` now renders immediately from the tapped image without waiting on `picPage`, retains the thread's cached CDN URL as an automatic fallback if the original image fails, and displays a visible error state with a one-tap retry button instead of a silent black screen.
+- **Expanded Baidu Image CDN Allowlist**: Added `bdimg.com`, `bcebos.com`, and `baidustatic.com` to `network_security_config.xml` for legacy image compatibility.
+
 ## 🆕 v4.0.82 — Fixed Concern Feed Resetting to Top After Viewing a Thread (Fixes #19)
 
 > ### 📍 Pixel-Exact Scroll Position Preservation on Concern Feed & Lists

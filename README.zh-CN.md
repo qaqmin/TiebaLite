@@ -88,6 +88,12 @@
 
 > **⚠️ 声明：** 本软件及源码仅供学习交流使用，严禁用于商业用途。与百度公司无关。
 
+## 🆕 v4.0.83 — 修复点击图片放大查看黑屏的问题（修复 #20）
+
+- **大图链接自动升级 HTTPS**：`PhotoViewViewModel` 自动将 `picPage` 接口返回的百度图床明文 `http://` 链接（`tiebapic.baidu.com`、`imgsrc/imgsa/hiphotos/gsp*.baidu.com`、`*.bdstatic.com`、`*.bcebos.com`、`*.baidustatic.com` 等）升级为 `https://`，避免严格网络安全策略拦截原图请求导致黑屏。
+- **首帧秒开与多级自动回退**：点击图片后立即展示已传入的本地图片数据（不再黑屏等待接口），原图加载失败时自动回退至帖子页已缓存的中图/CDN 链接，全部失败时显示清晰提示与「点击重试」按钮，杜绝静默黑屏。
+- **补充图床域名白名单**：`network_security_config.xml` 新增 `bdimg.com`、`bcebos.com`、`baidustatic.com` 兼容兜底。
+
 ## 🆕 v4.0.82 — 修复首页关注页进帖返回后回到顶部的问题（修复 #19）
 
 > ### 📍 精确保持关注页与全应用列表的浏览进度

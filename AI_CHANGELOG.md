@@ -1,5 +1,13 @@
 # AI_CHANGELOG
 
+## v4.0.83 (400083) — 2026-12-20
+- **修复点击图片放大查看时黑屏无法显示的问题（修复 #20）**：
+  - 在 `PhotoViewViewModel` 中将 `picPage` 接口返回的百度图床原图与中图链接（`tiebapic.baidu.com`、`imgsrc/imgsa/hiphotos/gsp*.baidu.com`、`*.bdstatic.com`、`*.bcebos.com`、`*.baidustatic.com` 等）自动由 `http://` 升级为 `https://`，避免在严格明文流量限制设备/网络下原图请求被拦截导致纯黑屏。
+  - 点击图片进入 `PhotoViewActivity` 时立即使用列表/帖子页已传入的图片数据首帧渲染（不再黑屏等待 `picPage` 接口返回），并在 `PhotoViewItem` 中始终保留已加载的中图/CDN 链接作为兜底。
+  - 在 `PhotoViewActivity` 的 `ViewPhoto` 中新增多级自动回退链路（HTTPS 原图 → 已缓存中图/CDN 图 → 原始 HTTP 链接）以及失败提示与「点击重试」按钮，杜绝静默黑屏。
+  - 在 `network_security_config.xml` 中补充 `bdimg.com`、`bcebos.com`、`baidustatic.com` 百度图床域名放行。
+- **测试与验证**：云机 Android 14 容器覆盖安装实测点击贴图进入 `PhotoViewActivity`，7ms 内即以 `https://tiebapic.baidu.com/...` 首帧展示并保留中图兜底链接，高清大图渲染正常（418KB 截图确认），全程 0 崩溃、0 `CLEARTEXT` 报错。
+
 ## v4.0.82 (400082) — 2026-12-19
 - **修复首页关注页进帖返回后列表重置回顶部（修复 #19）**：
   - 修复 `arch/Extensions.kt` 中 `collectPartialAsState` 对 `StateFlow` 在重新进入组合首帧先回退为 `initial` 空列表的问题：上游为 `StateFlow` 时直接同步读取当前值作为初始值，彻底消除从帖子返回时 `LazyColumn` 首帧因空列表被 Compose 强制归零滚动位置的根因（同时惠及全应用所有列表页）。

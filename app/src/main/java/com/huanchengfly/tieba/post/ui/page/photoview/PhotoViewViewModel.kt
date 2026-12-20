@@ -23,6 +23,32 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 
+
+private val HTTPS_UPGRADE_HOSTS = setOf(
+    "tiebapic.baidu.com",
+    "imgsrc.baidu.com",
+    "imgsa.baidu.com",
+    "hiphotos.baidu.com",
+    "gsp0.baidu.com",
+    "gsp1.baidu.com",
+    "gss0.baidu.com",
+    "gss3.baidu.com",
+    "imgsrc.bdimg.com",
+)
+
+internal fun upgradeTiebaImageUrl(rawUrl: String?): String {
+    val trimmed = rawUrl?.trim().orEmpty()
+    if (!trimmed.startsWith("http://", ignoreCase = true)) return trimmed
+    val rest = trimmed.substring(7)
+    val hostEnd = rest.indexOfAny(charArrayOf('/', ':', '?', '#'))
+    val host = (if (hostEnd == -1) rest else rest.substring(0, hostEnd)).lowercase()
+    val shouldUpgrade = host in HTTPS_UPGRADE_HOSTS ||
+        host.endsWith(".bdstatic.com") ||
+        host.endsWith(".bcebos.com") ||
+        host.endsWith(".baidustatic.com")
+    return if (shouldUpgrade) "https://$rest" else trimmed
+}
+
 class PhotoViewViewModel :
     BaseViewModel<PhotoViewUiIntent, PhotoViewPartialChange, PhotoViewUiState, PhotoViewUiEvent>() {
     override fun createInitialState(): PhotoViewUiState  = PhotoViewUiState()
@@ -43,10 +69,27 @@ class PhotoViewViewModel :
 
         private fun List<PicPageBean.PicBean>.toPhotoViewItems(): List<PhotoViewItem> =
             map {
+                val originUrl = listOf(
+                    it.img.original.originalSrc,
+                    it.img.original.bigCdnSrc,
+                    it.img.original.url,
+                    it.img.original.waterUrl,
+                    it.img.medium?.url,
+                    it.img.screen?.url,
+                ).firstOrNull { u -> !u.isNullOrBlank() }
+                    .let(::upgradeTiebaImageUrl)
+                val fallbackUrl = listOf(
+                    it.img.original.bigCdnSrc,
+                    it.img.original.url,
+                    it.img.original.waterUrl,
+                    it.img.medium?.url,
+                    it.img.screen?.url,
+                ).map(::upgradeTiebaImageUrl)
+                    .firstOrNull { u -> u.isNotBlank() && u != originUrl }
                 PhotoViewItem(
                     picId = it.img.original.id,
-                    originUrl = it.img.original.originalSrc,
-                    url = if (it.showOriginalBtn) it.img.original.bigCdnSrc else null,
+                    originUrl = originUrl,
+                    url = fallbackUrl,
                     overallIndex = it.overAllIndex.toInt(),
                     postId = it.postId?.toLongOrNull()
                 )
@@ -104,22 +147,26 @@ class PhotoViewViewModel :
                 }
 
         private fun PhotoViewUiIntent.Init.producePartialChange(): Flow<PhotoViewPartialChange.Init> {
+            val localFallbackItems = data.picItems.mapIndexed { index, item ->
+                val origin = upgradeTiebaImageUrl(item.originUrl.ifBlank { item.url })
+                val fallback = upgradeTiebaImageUrl(item.url).takeIf { it.isNotBlank() && it != origin }
+                PhotoViewItem(
+                    picId = item.picId,
+                    originUrl = origin,
+                    url = fallback,
+                    overallIndex = index + 1,
+                    postId = item.postId
+                )
+            }
+            val localUrlByPicId = localFallbackItems.associateBy { it.picId }
             val flow = if (data.data == null) {
                 flowOf(
                     PhotoViewPartialChange.Init.Success(
-                        items = data.picItems.mapIndexed { index, item ->
-                            PhotoViewItem(
-                                picId = item.picId,
-                                originUrl = item.originUrl,
-                                url = if (item.showOriginBtn) item.url else null,
-                                overallIndex = index + 1,
-                                postId = item.postId
-                            )
-                        },
+                        items = localFallbackItems,
                         hasNext = false,
                         hasPrev = false,
-                        totalAmount = data.picItems.size,
-                        initialIndex = data.index,
+                        totalAmount = localFallbackItems.size,
+                        initialIndex = data.index.coerceIn(0, (localFallbackItems.size - 1).coerceAtLeast(0)),
                         loadPicPageData = null
                     )
                 )
@@ -137,17 +184,25 @@ class PhotoViewViewModel :
                     )
                     .map<PicPageBean, PhotoViewPartialChange.Init> { picPageBean ->
                         val picAmount = picPageBean.picAmount.toInt()
-                        val fetchedItems = picPageBean.picList.toPhotoViewItems()
+                        val fetchedItems = picPageBean.picList.toPhotoViewItems().map { fetched ->
+                            val local = localUrlByPicId[fetched.picId]
+                            val mergedFallback = fetched.url
+                                ?: local?.url
+                                ?: local?.originUrl?.takeIf { it.isNotBlank() && it != fetched.originUrl }
+                            fetched.copy(url = mergedFallback)
+                        }
                         val firstItemIndex = fetchedItems.first().overallIndex
                         val localItems =
-                            if (data.data.picIndex == 1) emptyList() else data.picItems.subList(
+                            if (data.data.picIndex <= 1) emptyList() else data.picItems.subList(
                                 0,
-                                data.data.picIndex - 1
+                                (data.data.picIndex - 1).coerceAtMost(data.picItems.size)
                             ).mapIndexed { index, item ->
+                                val origin = upgradeTiebaImageUrl(item.originUrl.ifBlank { item.url })
+                                val fallback = upgradeTiebaImageUrl(item.url).takeIf { it.isNotBlank() && it != origin }
                                 PhotoViewItem(
                                     picId = item.picId,
-                                    originUrl = item.originUrl,
-                                    url = if (item.showOriginBtn) item.url else null,
+                                    originUrl = origin,
+                                    url = fallback,
                                     overallIndex = firstItemIndex - (data.data.picIndex - 1 - index),
                                     postId = item.postId
                                 )
@@ -157,7 +212,7 @@ class PhotoViewViewModel :
                         val hasPrev = items.first().overallIndex > 1
                         val initialIndex =
                             items.indexOfFirst { it.picId == data.data.picId }.takeIf { it != -1 }
-                                ?: (data.data.picIndex - 1)
+                                ?: (data.data.picIndex - 1).coerceIn(0, (items.size - 1).coerceAtLeast(0))
                         PhotoViewPartialChange.Init.Success(
                             hasPrev = hasPrev,
                             hasNext = hasNext,
@@ -166,6 +221,20 @@ class PhotoViewViewModel :
                             initialIndex = initialIndex,
                             loadPicPageData = data.data
                         )
+                    }
+                    .onStart {
+                        if (localFallbackItems.isNotEmpty()) {
+                            emit(
+                                PhotoViewPartialChange.Init.Success(
+                                    items = localFallbackItems,
+                                    hasNext = false,
+                                    hasPrev = false,
+                                    totalAmount = localFallbackItems.size,
+                                    initialIndex = data.index.coerceIn(0, localFallbackItems.size - 1),
+                                    loadPicPageData = null
+                                )
+                            )
+                        }
                     }
                     .catch {
                         emit(PhotoViewPartialChange.Init.Failure(data, it))
@@ -209,17 +278,20 @@ sealed interface PhotoViewPartialChange : PartialChange<PhotoViewUiState> {
                 is Failure -> {
                     oldState.copy(
                         data = data.picItems.mapIndexed { index, item ->
+                            val origin = upgradeTiebaImageUrl(item.originUrl.ifBlank { item.url })
+                            val fallback = upgradeTiebaImageUrl(item.url).takeIf { it.isNotBlank() && it != origin }
                             PhotoViewItem(
                                 picId = item.picId,
-                                originUrl = item.originUrl,
-                                url = if (item.showOriginBtn) item.url else null,
-                                overallIndex = index + 1
+                                originUrl = origin,
+                                url = fallback,
+                                overallIndex = index + 1,
+                                postId = item.postId
                             )
                         }.toImmutableList(),
                         hasNext = false,
                         hasPrev = false,
                         totalAmount = data.picItems.size,
-                        initialIndex = data.index,
+                        initialIndex = data.index.coerceIn(0, (data.picItems.size - 1).coerceAtLeast(0)),
                         isLoading = false,
                     )
                 }
