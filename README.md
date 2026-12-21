@@ -88,6 +88,11 @@ TiebaLite is an **unofficial** Baidu Tieba Android client, written in Kotlin wit
 
 > **⚠️ Notice:** This software and its source code are for learning and communication only. Commercial use is strictly prohibited. Not affiliated with Baidu, Inc.
 
+## 🆕 v4.0.84 — Scrollable In-App Update Changelog & Clean Rich-Text Formatting
+
+- **Scrollable Update Dialog Changelog**: Added a responsive max-height (`45%` of screen height, clamped to `180dp–420dp`) and `verticalScroll(rememberScrollState())` to `UpdateReleaseContent` across all in-app update dialogs (available, downloading, and ready-to-install), fixing clipped release notes that could not be scrolled.
+- **Clean Release Note Formatting**: Added lightweight Markdown-to-`AnnotatedString` rendering so headings, bold highlights, inline code, bullet lists, and links display cleanly instead of raw Markdown syntax.
+
 ## 🆕 v4.0.83 — Fixed Black Screen When Zooming Images in PhotoView (Fixes #20)
 
 - **Automatic HTTPS Upgrade for Tieba Image Viewer**: Automatically upgrades `http://` original/medium image URLs returned by the `picPage` API (`tiebapic.baidu.com`, `imgsrc/imgsa/hiphotos/gsp*.baidu.com`, `*.bdstatic.com`, `*.bcebos.com`, `*.baidustatic.com`) to `https://`, preventing strict cleartext network policies from blocking full-screen images into a black screen.

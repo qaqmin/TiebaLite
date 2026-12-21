@@ -75,7 +75,7 @@ private fun UpdateAvailableDialog(
             )
         },
         content = {
-            UpdateReleaseContent(release = available.release)
+            UpdateReleaseContent(release = available.release, scrollable = true)
             if (force) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -121,7 +121,7 @@ private fun UpdateProgressDialog(
             )
         },
         content = {
-            UpdateReleaseContent(release = state.release)
+            UpdateReleaseContent(release = state.release, scrollable = true)
             Spacer(modifier = Modifier.height(12.dp))
             UpdateDownloadProgress(downloaded = state.downloaded, total = state.total)
         },
@@ -187,7 +187,7 @@ private fun UpdateReadyDialog(
             )
         },
         content = {
-            UpdateReleaseContent(release = ready.release)
+            UpdateReleaseContent(release = ready.release, scrollable = true)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(

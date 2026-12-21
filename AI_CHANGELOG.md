@@ -1,5 +1,11 @@
 # AI_CHANGELOG
 
+## v4.0.84 (400084) — 2026-12-21
+- **修复应用内更新弹窗内容无法上下滑动及 Markdown 符号裸露问题**：
+  - 在 `update/UpdateContent.kt` 中为 `UpdateReleaseContent` 的更新日志正文区域新增自适应高度限制（屏幕高度 45%，限制在 `180dp`～`420dp`）与 `verticalScroll(rememberScrollState())`，并在 `UpdateDialog.kt` 的发现新版本、下载中、准备安装三个弹窗中统一启用滚动，彻底解决长更新日志在按钮上方被截断且无法滑动的问题。
+  - 新增轻量 Markdown 富文本排版（`formatReleaseChangelog`），自动将 `##`/`###` 标题、`**加粗**`、`` `代码` ``、`- ` 列表与 `[文案](链接)` 渲染为清晰易读的原生样式，不再直接显示原始 Markdown 符号。
+- **测试与验证**：云机 Android 14 容器实测触发启动自动检查更新弹出真实 `v4.0.83` 更新弹窗，验证更新正文区为可滚动 `ScrollView`（`scrollable="true"`）、上滑可完整查看底部内容、按钮固定可见、富文本排版清晰，全程 0 崩溃。
+
 ## v4.0.83 (400083) — 2026-12-20
 - **修复点击图片放大查看时黑屏无法显示的问题（修复 #20）**：
   - 在 `PhotoViewViewModel` 中将 `picPage` 接口返回的百度图床原图与中图链接（`tiebapic.baidu.com`、`imgsrc/imgsa/hiphotos/gsp*.baidu.com`、`*.bdstatic.com`、`*.bcebos.com`、`*.baidustatic.com` 等）自动由 `http://` 升级为 `https://`，避免在严格明文流量限制设备/网络下原图请求被拦截导致纯黑屏。

@@ -88,6 +88,11 @@
 
 > **⚠️ 声明：** 本软件及源码仅供学习交流使用，严禁用于商业用途。与百度公司无关。
 
+## 🆕 v4.0.84 — 修复应用内更新弹窗日志无法上下滑动并优化排版
+
+- **更新内容支持上下滚动**：为 `UpdateReleaseContent` 增加自适应最大高度（屏幕高度 45%，限制在 `180dp–420dp`）与 `verticalScroll(rememberScrollState())`，覆盖发现新版本、下载中、准备安装三个弹窗，长更新日志不再被底部按钮截断且可顺滑上下滑动查看。
+- **更新日志富文本排版**：轻量解析 Release Notes 中的标题、加粗、行内代码、列表与链接，以原生富文本样式清晰展示，不再裸露原始 Markdown 符号。
+
 ## 🆕 v4.0.83 — 修复点击图片放大查看黑屏的问题（修复 #20）
 
 - **大图链接自动升级 HTTPS**：`PhotoViewViewModel` 自动将 `picPage` 接口返回的百度图床明文 `http://` 链接（`tiebapic.baidu.com`、`imgsrc/imgsa/hiphotos/gsp*.baidu.com`、`*.bdstatic.com`、`*.bcebos.com`、`*.baidustatic.com` 等）升级为 `https://`，避免严格网络安全策略拦截原图请求导致黑屏。
