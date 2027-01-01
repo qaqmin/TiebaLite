@@ -27,11 +27,12 @@
 > But rest assured: **every reported bug will be investigated and fixed, one by one.**
 >
 > - 📱 **Test devices**: Samsung Galaxy S-series flagships + Z Fold series (HK ROM)
+> - 🍎 **iOS Edition**: Looking for iOS? Check out the companion SwiftUI client **[TiebaLite-iOS](https://github.com/qaqmin/TiebaLite-iOS)** (iOS 17+ · SwiftProtobuf · SideStore auto-update)
 > - 🚀 **Planned**: OPPO / vivo / Xiaomi real-device coverage down the road
 > - 🐉 **HarmonyOS status**: No HarmonyOS device on hand for now, so HarmonyOS-side bugs are hard to locate and fix in the short term; friends with HarmonyOS devices are welcome to download the source and try fixing them
 >
 > 📌 **Account Migration Notice (2026-10-04)**: The original GitHub account **min09577** was banned for reasons beyond our control (all of its repositories now return 404).
-> This project has fully migrated to the new account **[qaqmin09577](https://github.com/qaqmin09577/TiebaLite)**;
+> This project has fully migrated to the new account **[qaqmin](https://github.com/qaqmin/TiebaLite)**;
 > the Codeberg mirror (min09577/TiebaLite) continues to sync and serve as a fallback update channel.
 > The default in-app update channel has switched to GitHub; users on older versions can still receive updates as usual.
 >

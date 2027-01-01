@@ -27,11 +27,12 @@
 > 但请放心：**每一枚被提交的 Bug，都会被逐一排查、逐一修复。**
 >
 > - 📱 **测试设备**：三星 Galaxy S 系列旗舰 + Z Fold 系列（港版系统）
+> - 🍎 **iOS 客户端**：iPhone / iPad 用户可前往同系列 SwiftUI 客户端 **[TiebaLite-iOS](https://github.com/qaqmin/TiebaLite-iOS)**（iOS 17+ · SwiftProtobuf · SideStore 自动更新）
 > - 🚀 **规划中**：后续有望纳入 OPPO / vivo / 小米 真机覆盖
 > - 🐉 **鸿蒙现状**：暂未持有鸿蒙真机，鸿蒙端 Bug 短期内较难定位修复；如有鸿蒙设备的朋友，欢迎自行下载源码尝试修复
 >
 > 📌 **账号迁移公告（2026-10-04）**：原 GitHub 账号 **min09577** 因不可抗拒原因被封禁（仓库均已 404）。
-> 本项目已整体迁移至新账号 **[qaqmin09577](https://github.com/qaqmin09577/TiebaLite)**；
+> 本项目已整体迁移至新账号 **[qaqmin](https://github.com/qaqmin/TiebaLite)**；
 > Codeberg 镜像（min09577/TiebaLite）继续同步更新，作为备用更新渠道。
 > 应用内更新检测的默认渠道已切换为 GitHub，旧版本用户仍可正常收到更新推送。
 >
